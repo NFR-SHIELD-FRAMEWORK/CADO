@@ -9,6 +9,12 @@ an owl:imports is satisfied by the imported ontology's graph sitting in the
 same repository, and the script refuses a set of files that leaves an import
 unsatisfied. Uploading a file replaces its graph, so running again is safe.
 
+The files in SHAPES_FILES are SHACL shapes. When there are any, the repository
+is created with RDF4J's SHACL engine (ShaclSail) and the shapes are loaded into
+its shape graph, <http://rdf4j.org/schema/rdf4j#SHACLShapeGraph>, replacing the
+shapes it held. From then on RDF4J checks every write against the shapes and
+rejects a write that breaks them, with a validation report.
+
 Settings come from a KEY=value config file (default: load-tbox.conf next to
 this script). Environment variables with the same name override the file.
 
@@ -37,23 +43,27 @@ DEFAULTS = {
     "RDF4J_URL": "http://rdf4j:8080/rdf4j-server",
     "REPOSITORY_ID": "cado",
     "TBOX_FILES": "tbox/entity.ttl,tbox/nfr.ttl",
+    "SHAPES_FILES": "tbox/shapes.ttl",
     "STORE_TYPE": "native",
     "WAIT_TIMEOUT_S": "120",
 }
 SAIL_TYPES = {"native": "openrdf:NativeStore", "memory": "openrdf:MemoryStore"}
+# Same shape as RDF4J's own native-shacl.ttl / memory-shacl.ttl templates.
 REPO_CONFIG_TEMPLATE = """\
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix rep:  <http://www.openrdf.org/config/repository#> .
-@prefix sr:   <http://www.openrdf.org/config/repository/sail#> .
-@prefix sail: <http://www.openrdf.org/config/sail#> .
-[] a rep:Repository ;
-   rep:repositoryID "{repo_id}" ;
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix config: <tag:rdf4j.org,2023:config/> .
+[] a config:Repository ;
+   config:rep.id "{repo_id}" ;
    rdfs:label "CADO knowledge base" ;
-   rep:repositoryImpl [
-      rep:repositoryType "openrdf:SailRepository" ;
-      sr:sailImpl [ sail:sailType "{sail_type}" ]
+   config:rep.impl [
+      config:rep.type "openrdf:SailRepository" ;
+      config:sail.impl {sail}
    ] .
 """
+STORE_SAIL = '[ config:sail.type "{store}" ]'
+SHACL_SAIL = '[ config:sail.type "rdf4j:ShaclSail" ; config:delegate [ config:sail.type "{store}" ] ]'
+SHAPE_GRAPH = "http://rdf4j.org/schema/rdf4j#SHACLShapeGraph"
+SH = "http://www.w3.org/ns/shacl#"
 HTTP_TIMEOUT_S = 60
 
 
@@ -66,6 +76,7 @@ class Settings:
     rdf4j_url: str
     repository_id: str
     tbox_files: list[Path]
+    shapes_files: list[Path]
     store_type: str
     wait_timeout_s: int
 
@@ -121,25 +132,30 @@ def load_settings(config_path: Path | None, ontology_dir: Path) -> Settings:
     if not raw["WAIT_TIMEOUT_S"].isdigit():
         raise ConfigError("WAIT_TIMEOUT_S must be a whole number of seconds")
 
-    names = [n.strip() for n in raw["TBOX_FILES"].split(",") if n.strip()]
-    if not names:
+    tbox_files = file_list(raw["TBOX_FILES"], "TBOX_FILES", ontology_dir)
+    if not tbox_files:
         raise ConfigError("TBOX_FILES must name at least one file")
-    files = []
-    for name in names:
-        file = Path(name) if Path(name).is_absolute() else ontology_dir / name
-        if file.suffix.lower() != ".ttl":
-            raise ConfigError(f"{name}: only Turtle (.ttl) files are loaded")
-        if not file.is_file():
-            raise ConfigError(f"T-Box file not found: {file}")
-        files.append(file)
 
     return Settings(
         rdf4j_url=url,
         repository_id=raw["REPOSITORY_ID"],
-        tbox_files=files,
+        tbox_files=tbox_files,
+        shapes_files=file_list(raw["SHAPES_FILES"], "SHAPES_FILES", ontology_dir),
         store_type=raw["STORE_TYPE"],
         wait_timeout_s=int(raw["WAIT_TIMEOUT_S"]),
     )
+
+
+def file_list(value: str, key: str, ontology_dir: Path) -> list[Path]:
+    files = []
+    for name in (n.strip() for n in value.split(",") if n.strip()):
+        file = Path(name) if Path(name).is_absolute() else ontology_dir / name
+        if file.suffix.lower() != ".ttl":
+            raise ConfigError(f"{key}: {name}: only Turtle (.ttl) files are loaded")
+        if not file.is_file():
+            raise ConfigError(f"{key}: file not found: {file}")
+        files.append(file)
+    return files
 
 
 # ---- ontology files --------------------------------------------------------
@@ -158,15 +174,38 @@ def read_ontology(path: Path) -> OntologyFile:
     return OntologyFile(path=path, iri=str(iri), imports=imports, triples=len(graph))
 
 
-def check_plan(files: list[OntologyFile]) -> None:
+def check_plan(files: list[OntologyFile], shapes: list[OntologyFile]) -> None:
     seen: dict[str, Path] = {}
     for file in files:
         if file.iri in seen:
             raise ConfigError(f"{seen[file.iri].name} and {file.path.name} have the same ontology IRI <{file.iri}>")
         seen[file.iri] = file.path
-    for file in files:
+    for file in files + shapes:
         for missing in sorted(file.imports - seen.keys()):
             raise ConfigError(f"{file.path.name} imports <{missing}>, which no file in TBOX_FILES provides")
+
+
+def combined_turtle(files: list[OntologyFile]) -> bytes:
+    """All shapes files as one Turtle document: the shape graph is replaced in one write."""
+    graph = Graph()
+    for file in files:
+        graph.parse(file.path, format="turtle")
+    return graph.serialize(format="turtle").encode("utf-8")
+
+
+def summarise_shacl_report(report: dict) -> list[str]:
+    """One line per result of an RDF4J validation report (RDF/JSON): focus node and shape message."""
+    def values(subject: str, predicate: str) -> list[str]:
+        return [o["value"] for o in report.get(subject, {}).get(predicate, [])]
+    lines = []
+    for subject in report:
+        if f"{SH}ValidationResult" not in values(subject, str(RDF.type)):
+            continue
+        focus = (values(subject, f"{SH}focusNode") or ["?"])[0]
+        shape = (values(subject, f"{SH}sourceShape") or [""])[0]
+        message = (values(shape, f"{SH}message") or values(subject, f"{SH}resultMessage") or ["(no message)"])[0]
+        lines.append(f"{'blank node' if focus.startswith('_:') else focus}: {message}")
+    return sorted(lines)
 
 
 # ---- RDF4J REST client -----------------------------------------------------
@@ -180,9 +219,13 @@ class Rdf4jClient:
         return f"{self.base_url}/{path.lstrip('/')}"
 
     def _check(self, response: requests.Response, action: str) -> requests.Response:
-        if not response.ok:
-            raise RuntimeError(f"{action} failed: HTTP {response.status_code} {response.text.strip()[:500]}")
-        return response
+        if response.ok:
+            return response
+        if "shacl-validation-report" in response.headers.get("Content-Type", ""):
+            lines = summarise_shacl_report(response.json())
+            raise RuntimeError(f"{action} rejected by SHACL validation, {len(lines)} result(s):\n   "
+                               + "\n   ".join(lines))
+        raise RuntimeError(f"{action} failed: HTTP {response.status_code} {response.text.strip()[:500]}")
 
     def wait_until_up(self, timeout_s: int) -> None:
         deadline = time.monotonic() + timeout_s
@@ -199,19 +242,25 @@ class Rdf4jClient:
     def repository_exists(self, repo_id: str) -> bool:
         return self.session.get(self._url(f"repositories/{repo_id}/size"), timeout=HTTP_TIMEOUT_S).status_code == 200
 
-    def create_repository(self, repo_id: str, sail_type: str) -> None:
-        body = REPO_CONFIG_TEMPLATE.format(repo_id=repo_id, sail_type=sail_type)
+    def create_repository(self, repo_id: str, store_type: str, shacl: bool) -> None:
+        sail = (SHACL_SAIL if shacl else STORE_SAIL).format(store=store_type)
+        body = REPO_CONFIG_TEMPLATE.format(repo_id=repo_id, sail=sail)
         self._check(self.session.put(self._url(f"repositories/{repo_id}"), data=body.encode("utf-8"),
                                      headers={"Content-Type": "text/turtle"}, timeout=HTTP_TIMEOUT_S),
                     f"creating repository '{repo_id}'")
 
-    def replace_graph(self, repo_id: str, graph_iri: str, ttl: Path) -> None:
+    def validates_shacl(self, repo_id: str) -> bool:
+        response = self._check(self.session.get(self._url(f"repositories/{repo_id}/config"),
+                                                headers={"Accept": "text/turtle"}, timeout=HTTP_TIMEOUT_S),
+                               f"reading the configuration of '{repo_id}'")
+        return "rdf4j:ShaclSail" in response.text
+
+    def replace_graph(self, repo_id: str, graph_iri: str, turtle: bytes, what: str) -> None:
         """SPARQL 1.1 Graph Store Protocol: PUT replaces the graph's contents."""
-        with ttl.open("rb") as fh:
-            self._check(self.session.put(self._url(f"repositories/{repo_id}/rdf-graphs/service"),
-                                         params={"graph": graph_iri}, data=fh,
-                                         headers={"Content-Type": "text/turtle"}, timeout=HTTP_TIMEOUT_S),
-                        f"loading {ttl.name} into graph <{graph_iri}>")
+        self._check(self.session.put(self._url(f"repositories/{repo_id}/rdf-graphs/service"),
+                                     params={"graph": graph_iri}, data=turtle,
+                                     headers={"Content-Type": "text/turtle"}, timeout=HTTP_TIMEOUT_S),
+                    f"loading {what} into graph <{graph_iri}>")
 
     def size(self, repo_id: str, graph_iri: str | None = None) -> int:
         params = {"context": f"<{graph_iri}>"} if graph_iri else None
@@ -234,15 +283,19 @@ def main() -> int:
     try:
         settings = load_settings(args.config, ontology_dir)
         files = [read_ontology(path) for path in settings.tbox_files]
-        check_plan(files)
+        shapes = [read_ontology(path) for path in settings.shapes_files]
+        check_plan(files, shapes)
     except ConfigError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
+    shacl = bool(shapes)
     print(f"RDF4J_URL={settings.rdf4j_url} REPOSITORY_ID={settings.repository_id} "
-          f"STORE_TYPE={settings.store_type} WAIT_TIMEOUT_S={settings.wait_timeout_s}")
+          f"STORE_TYPE={settings.store_type} SHACL={'on' if shacl else 'off'} WAIT_TIMEOUT_S={settings.wait_timeout_s}")
     for file in files:
         print(f"   {file.path.name} -> graph <{file.iri}> ({file.triples} triples)")
+    for file in shapes:
+        print(f"   {file.path.name} -> SHACL shape graph ({file.triples} triples)")
     if args.dry_run:
         return 0
 
@@ -252,12 +305,21 @@ def main() -> int:
         print(f"Waiting up to {settings.wait_timeout_s}s for RDF4J at {settings.rdf4j_url} ...")
         client.wait_until_up(settings.wait_timeout_s)
         if not client.repository_exists(repo_id):
-            print(f"Creating repository '{repo_id}' ({settings.store_type} store)")
-            client.create_repository(repo_id, SAIL_TYPES[settings.store_type])
+            print(f"Creating repository '{repo_id}' ({settings.store_type} store, SHACL {'on' if shacl else 'off'})")
+            client.create_repository(repo_id, SAIL_TYPES[settings.store_type], shacl)
+        elif shacl and not client.validates_shacl(repo_id):
+            print(f"ERROR: repository '{repo_id}' was created without SHACL validation, which cannot be added "
+                  f"afterwards. Delete it, and its data, to have it created again with validation:\n"
+                  f"   curl -X DELETE {settings.rdf4j_url}/repositories/{repo_id}", file=sys.stderr)
+            return 1
         for file in files:
             print(f"== {file.path.name} -> <{file.iri}>")
-            client.replace_graph(repo_id, file.iri, file.path)
+            client.replace_graph(repo_id, file.iri, file.path.read_bytes(), file.path.name)
             print(f"   statements in graph: {client.size(repo_id, file.iri)}")
+        if shacl:
+            # RDF4J keeps the shape graph apart from the data, so its size is not reported.
+            print(f"== {', '.join(f.path.name for f in shapes)} -> SHACL shape graph")
+            client.replace_graph(repo_id, SHAPE_GRAPH, combined_turtle(shapes), "the shapes")
         print(f"Statements in repository '{repo_id}': {client.size(repo_id)}")
     except (RuntimeError, requests.RequestException, OSError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

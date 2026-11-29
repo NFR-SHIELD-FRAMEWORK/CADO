@@ -27,15 +27,18 @@ shapes:RequirementHolder
 shapes:RequirementType
     a sh:NodeShape ;
     rdfs:label "Requirement type"@en ;
-    rdfs:comment "Every requirement must be an instance of exactly one requirement type with a policy key, such as nfr:availability. A requirement typed only as nfr:runtime_nfr, or not typed at all, matches no policy."@en ;
+    rdfs:comment "Every requirement must be an instance of one of the 14 requirement types, the classes with a policy key in nfr.ttl. A requirement typed only as nfr:runtime_nfr, or not typed at all, matches no policy. Being of two types at once is left to the reasoner: the types are disjoint, so it makes the ontology inconsistent. The types are listed one by one because RDF4J's SHACL engine ignores a shape whose path follows rdfs:subClassOf*, and silently skips sh:xone; keep the list in step with nfr.ttl."@en ;
     sh:targetObjectsOf nfr:hasRequirement ;
-    sh:property [
-        sh:path ( rdf:type [ sh:zeroOrMorePath rdfs:subClassOf ] ) ;
-        sh:qualifiedValueShape [ sh:property [ sh:path nfr:policy_key ; sh:minCount 1 ] ] ;
-        sh:qualifiedMinCount 1 ;
-        sh:qualifiedMaxCount 1 ;
-        sh:message "A requirement must be of exactly one requirement type, such as nfr:availability."@en ;
-    ] .
+    sh:or (
+        [ sh:class nfr:adaptability ]     [ sh:class nfr:auditing ]
+        [ sh:class nfr:availability ]     [ sh:class nfr:capacity ]
+        [ sh:class nfr:data_consistency ] [ sh:class nfr:maintainability ]
+        [ sh:class nfr:monitoring ]       [ sh:class nfr:multi_currency ]
+        [ sh:class nfr:multi_language ]   [ sh:class nfr:multi_tenancy ]
+        [ sh:class nfr:performance ]      [ sh:class nfr:portability ]
+        [ sh:class nfr:scalability ]      [ sh:class nfr:security_privacy ]
+    ) ;
+    sh:message "A requirement must be of one of the requirement types, such as nfr:availability."@en .
 
 # Requirement types with levels: exactly one of the three provided levels.
 shapes:RequirementLevel
