@@ -36,7 +36,7 @@ from rdflib.namespace import OWL, RDF
 DEFAULTS = {
     "RDF4J_URL": "http://rdf4j:8080/rdf4j-server",
     "REPOSITORY_ID": "cado",
-    "TBOX_FILES": "entity.ttl,nfr.ttl",
+    "TBOX_FILES": "tbox/entity.ttl,tbox/nfr.ttl",
     "STORE_TYPE": "native",
     "WAIT_TIMEOUT_S": "120",
 }
