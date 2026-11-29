@@ -1,0 +1,37 @@
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix cado:   <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix nfr:    <https://nfr-shield-framework.github.io/ontology/nfr/> .
+@prefix shapes: <https://nfr-shield-framework.github.io/ontology/nfr/shapes/> .
+
+<https://nfr-shield-framework.github.io/ontology/nfr/shapes/>
+    a owl:Ontology ;
+    owl:imports <https://nfr-shield-framework.github.io/ontology/nfr/> ;
+    owl:versionInfo "0.1" ;
+    rdfs:comment """SHACL shapes that check deployment units against the non-functional requirements attached to them. Unlike the OWL axioms, these are closed-world checks: a value that is missing or out of range is reported.
+
+Validate the T-Box (CADO and NFR) together with an architecture's asserted AND inferred triples. Requirements inherited from a grouping construct, and members of defined classes such as nfr:gold_availability, exist only in the inferred triples; without them the shapes find nothing to check and pass."""@en .
+
+shapes:GoldAvailabilityReplicas
+    a sh:NodeShape ;
+    rdfs:label "Gold availability needs replicas"@en ;
+    rdfs:comment "A deployment unit with a gold availability requirement must declare at least 2 replicas. From the availability development guideline: gold-level components are designed for multiple replicas."@en ;
+    sh:targetClass cado:deployment_unit ;
+    sh:or (
+        # either the unit has no gold availability requirement ...
+        [ sh:not [
+            sh:property [
+                sh:path nfr:hasRequirement ;
+                sh:qualifiedValueShape [ sh:class nfr:gold_availability ] ;
+                sh:qualifiedMinCount 1 ;
+            ] ;
+        ] ]
+        # ... or it declares at least 2 replicas
+        [ sh:property [
+            sh:path cado:replicas ;
+            sh:minCount 1 ;
+            sh:minInclusive 2 ;
+        ] ]
+    ) ;
+    sh:message "A deployment unit with a gold availability requirement must declare at least 2 replicas."@en .

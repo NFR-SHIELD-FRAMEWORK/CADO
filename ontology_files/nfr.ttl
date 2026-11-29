@@ -9,14 +9,15 @@
 @base <https://nfr-shield-framework.github.io/ontology/nfr/> .
 
 <https://nfr-shield-framework.github.io/ontology/nfr/> rdf:type owl:Ontology ;
-                                                        owl:versionIRI <https://nfr-shield-framework.github.io/ontology/nfr/version/1.0/> ;
+                                                        owl:versionIRI <https://nfr-shield-framework.github.io/ontology/nfr/version/2.0/> ;
                                                         owl:imports cado: ;
                                                         dcterms:license "https://opensource.org/licenses/MIT" ;
                                                         dcterms:publisher "NFR-SHIELD-FRAMEWORK" ;
                                                         dcterms:source "NFR module based on: Alfredo Muñoz, \"Non Functional Requirements Specification Framework for Corebanking Transformation to Cloud\", Medium, 2 April 2021." ;
                                                         dcterms:title "NFR: Non-Functional Requirements module for CADO" ;
-                                                        rdfs:comment "Extends CADO with non-functional requirements, derived from an NFR specification framework for cloud core-banking. Requirements are specified per DDD aggregate and flow to application components and deployment units through property chains. Checking deployments against these requirements is left to separate validation rules (e.g. SHACL shapes)." ;
-                                                        owl:versionInfo "1.0" .
+                                                        rdfs:comment "Extends CADO with non-functional requirements, based on an NFR specification framework for cloud core-banking. The requirement catalogue and its gold, silver and bronze levels follow that framework. Unlike the framework, which specifies requirements per Domain-Driven Design aggregate, this module attaches them to CADO's deployment constructs: to a deployment unit directly, or to the namespace, service or network that groups it, from which a property chain carries them to every grouped unit. Checking deployments against these requirements is left to separate validation rules (e.g. SHACL shapes)." ;
+                                                        owl:priorVersion <https://nfr-shield-framework.github.io/ontology/nfr/version/1.0/> ;
+                                                        owl:versionInfo "2.0" .
 
 #################################################################
 #    Annotation properties
@@ -40,7 +41,7 @@ dcterms:title rdf:type owl:AnnotationProperty .
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/nfr_analysis_guideline
 :nfr_analysis_guideline rdf:type owl:AnnotationProperty ;
-                        rdfs:comment "How a business analyst classifies an aggregate for this kind of NFR."@en ;
+                        rdfs:comment "How a business analyst chooses the level of this kind of NFR."@en ;
                         rdfs:label "analysis guideline"@en .
 
 
@@ -60,29 +61,16 @@ dcterms:title rdf:type owl:AnnotationProperty .
 #    Object Properties
 #################################################################
 
-###  https://nfr-shield-framework.github.io/ontology/nfr/belongsToContext
-:belongsToContext rdf:type owl:ObjectProperty ;
-                  rdfs:domain :aggregate ;
-                  rdfs:range :bounded_context ;
-                  rdfs:comment "Relates an aggregate to the bounded context it is part of."@en ;
-                  rdfs:label "belongs to context"@en .
-
-
 ###  https://nfr-shield-framework.github.io/ontology/nfr/consistentWith
 :consistentWith rdf:type owl:ObjectProperty ;
                 rdfs:domain :data_consistency ;
-                rdfs:range :aggregate ;
-                rdfs:comment "Relates a data consistency requirement to the other aggregate the data must be kept consistent with."@en ;
+                rdfs:range [ rdf:type owl:Class ;
+                             owl:unionOf ( cado:deployment_unit
+                                           cado:group_by
+                                         )
+                           ] ;
+                rdfs:comment "Relates a data consistency requirement to the deployment unit or grouping construct whose data the data must be kept consistent with."@en ;
                 rdfs:label "consistent with"@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/deployedAs
-:deployedAs rdf:type owl:ObjectProperty ;
-            owl:inverseOf :realizes ;
-            rdfs:domain :application_component ;
-            rdfs:range cado:deployment_unit ;
-            rdfs:comment "Inverse of realizes."@en ;
-            rdfs:label "deployed as"@en .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/hasLevel
@@ -98,27 +86,15 @@ dcterms:title rdf:type owl:AnnotationProperty .
 :hasRequirement rdf:type owl:ObjectProperty ;
                 rdfs:domain [ rdf:type owl:Class ;
                               owl:unionOf ( cado:deployment_unit
-                                            :aggregate
-                                            :application_component
+                                            cado:group_by
                                           )
                             ] ;
                 rdfs:range :non_functional_requirement ;
-                owl:propertyChainAxiom ( :implementsAggregate
-                                         :hasRequirement
-                                       ) ,
-                                       ( :realizes
+                owl:propertyChainAxiom ( cado:groupedBy
                                          :hasRequirement
                                        ) ;
-                rdfs:comment "Relates an aggregate, application component or deployment unit to a non-functional requirement it must satisfy. Inherited along implementsAggregate and realizes via property chains."@en ;
+                rdfs:comment "Relates a deployment unit, or a grouping construct (namespace, service or network), to a non-functional requirement it must satisfy. The requirements of a grouping construct are inherited by every deployment unit it groups, through the property chain groupedBy followed by hasRequirement."@en ;
                 rdfs:label "has requirement"@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/implementsAggregate
-:implementsAggregate rdf:type owl:ObjectProperty ;
-                     rdfs:domain :application_component ;
-                     rdfs:range :aggregate ;
-                     rdfs:comment "Relates an application component to an aggregate whose business capability it implements."@en ;
-                     rdfs:label "implements aggregate"@en .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/providesCapability
@@ -129,51 +105,16 @@ dcterms:title rdf:type owl:AnnotationProperty .
                     rdfs:label "provides capability"@en .
 
 
-###  https://nfr-shield-framework.github.io/ontology/nfr/realizes
-:realizes rdf:type owl:ObjectProperty ;
-          rdfs:domain cado:deployment_unit ;
-          rdfs:range :application_component ;
-          rdfs:comment "Relates a deployment unit to the application component it runs. This is the direct link between the NFR and deployment parts of the ontology."@en ;
-          rdfs:label "realizes"@en .
-
-
 #################################################################
 #    Data properties
 #################################################################
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/aggregate_name
-:aggregate_name rdf:type owl:DatatypeProperty ,
-                         owl:FunctionalProperty ;
-                rdfs:domain :aggregate ;
-                rdfs:range xsd:string ;
-                rdfs:comment "The name of an aggregate."@en ;
-                rdfs:label "aggregate name"@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/component_name
-:component_name rdf:type owl:DatatypeProperty ,
-                         owl:FunctionalProperty ;
-                rdfs:domain :application_component ;
-                rdfs:range xsd:string ;
-                rdfs:comment "The name of an application component."@en ;
-                rdfs:label "component name"@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/context_name
-:context_name rdf:type owl:DatatypeProperty ,
-                       owl:FunctionalProperty ;
-              rdfs:domain :bounded_context ;
-              rdfs:range xsd:string ;
-              rdfs:comment "The name of a bounded context."@en ;
-              rdfs:label "context name"@en .
-
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/max_consistency_delay_s
 :max_consistency_delay_s rdf:type owl:DatatypeProperty ,
                                   owl:FunctionalProperty ;
                          rdfs:domain :data_consistency ;
                          rdfs:range xsd:decimal ;
-                         rdfs:comment "Maximum delay until the data is consistent with the target aggregate, in seconds (0 means ACID)."@en ;
+                         rdfs:comment "Maximum delay until the data is consistent with the target named by consistentWith, in seconds (0 means ACID)."@en ;
                          rdfs:label "max consistency delay (s)"@en .
 
 
@@ -243,8 +184,7 @@ dcterms:title rdf:type owl:AnnotationProperty .
 #################################################################
 
 ###  http://www.semanticweb.org/container-ontologies/2024/container_orchestration_environment
-cado:container_orchestration_environment owl:disjointWith :domain_model ,
-                                                          :non_functional_requirement ,
+cado:container_orchestration_environment owl:disjointWith :non_functional_requirement ,
                                                           :service_level .
 
 
@@ -257,28 +197,10 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
               :nfr_development_guideline "Apply the open/closed principle: mandatory for gold, recommended for silver."@en .
 
 
-###  https://nfr-shield-framework.github.io/ontology/nfr/aggregate
-:aggregate rdf:type owl:Class ;
-           rdfs:subClassOf :domain_model ,
-                           [ rdf:type owl:Restriction ;
-                             owl:onProperty :belongsToContext ;
-                             owl:maxCardinality "1"^^xsd:nonNegativeInteger
-                           ] ;
-           rdfs:comment "A Domain-Driven Design aggregate: the cluster of entities that forms the unit of transactional consistency and the scope at which non-functional requirements are specified."@en ;
-           rdfs:label "Aggregate"@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/application_component
-:application_component rdf:type owl:Class ;
-                       rdfs:subClassOf :domain_model ;
-                       rdfs:comment "A deployable software component (for example a micro-service or a commercial package module) that implements a business domain and exposes it through APIs or events."@en ;
-                       rdfs:label "Application Component"@en .
-
-
 ###  https://nfr-shield-framework.github.io/ontology/nfr/auditing
 :auditing rdf:type owl:Class ;
           rdfs:subClassOf :runtime_nfr ;
-          rdfs:comment "The ability to trace and identify the source of any change to an aggregate."@en ;
+          rdfs:comment "The ability to trace and identify the source of any change to the data a deployment unit holds."@en ;
           rdfs:label "Auditing"@en ;
           rdfs:seeAlso <https://microservices.io/patterns/observability/audit-logging.html> ;
           :nfr_analysis_guideline "Gold: full traceability of every change, with enterprise identifiers and the ability to recover before and after values. Silver: as gold without value recovery. Bronze: traceability at API or event level only."@en ;
@@ -289,20 +211,13 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/availability
 :availability rdf:type owl:Class ;
               rdfs:subClassOf :runtime_nfr ;
-              rdfs:comment "How continuously the business capability exposed by an aggregate must be available."@en ;
+              rdfs:comment "How continuously the business capability exposed by a deployment unit must be available."@en ;
               rdfs:label "Availability"@en ;
               rdfs:seeAlso <https://github.com/Netflix/chaosmonkey> ,
                            <https://kubernetes.io/docs/setup/independent/ha-topology/> ;
               :nfr_analysis_guideline "Gold / High Criticality: practically no downtime; indicative targets about 99% availability and recovery under 30 s. Silver / Medium: short downtimes tolerated; about 95% and recovery under 10 min. Bronze / Low: about 90% and recovery under 30 min."@en ;
               :nfr_architecture_implication "Relies on the HA/DR model of the platform: replica redundancy and scaling policies of the Kubernetes cluster and the availability of resources outside the cluster such as databases."@en ;
               :nfr_development_guideline "Gold: run on a platform that offers the required availability; do not depend synchronously on components or external resources of lower availability unless the call is protected by a circuit breaker; design for multiple replicas."@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/bounded_context
-:bounded_context rdf:type owl:Class ;
-                 rdfs:subClassOf :domain_model ;
-                 rdfs:comment "A Domain-Driven Design bounded context (business domain) that groups related aggregates."@en ;
-                 rdfs:label "Bounded Context"@en .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/bronze_level
@@ -315,24 +230,18 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/capacity
 :capacity rdf:type owl:Class ;
           rdfs:subClassOf :runtime_nfr ;
-          rdfs:comment "The volume of data, users or transactions an aggregate must be able to hold or process."@en ;
+          rdfs:comment "The volume of data, users or transactions a deployment unit must be able to hold or process."@en ;
           rdfs:label "Capacity"@en .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/data_consistency
 :data_consistency rdf:type owl:Class ;
                   rdfs:subClassOf :runtime_nfr ;
-                  rdfs:comment "How quickly data held by an aggregate must become consistent with another aggregate."@en ;
+                  rdfs:comment "How quickly data held by a deployment unit must become consistent with the data of another deployment unit or grouping construct."@en ;
                   rdfs:label "Data Consistency"@en ;
                   :nfr_analysis_guideline "Gold: immediate (ACID) consistency, which normally means the entities should be redesigned into the same aggregate. Silver: consistency within about 10 minutes. Bronze: consistency within the day, e.g. via batch."@en ;
                   :nfr_architecture_implication "Micro-service architectures generally support only eventual consistency across aggregates."@en ;
                   :nfr_development_guideline "Transactional: ensure the platform manages transactions and that the entities live in the same aggregate. Eventual: choose an event channel with the required propagation speed and track that all events are handled."@en .
-
-
-###  https://nfr-shield-framework.github.io/ontology/nfr/domain_model
-:domain_model rdf:type owl:Class ;
-              rdfs:comment "The top-level category of Domain-Driven Design concepts on which non-functional requirements are specified: bounded contexts, aggregates, and the application components that implement them. Kept outside both container_orchestration_environment and nfr_specification."@en ;
-              rdfs:label "Domain Model"@en .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/gold_availability
@@ -415,7 +324,7 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/monitoring
 :monitoring rdf:type owl:Class ;
             rdfs:subClassOf :runtime_nfr ;
-            rdfs:comment "The functional metrics and events that must be observable for an aggregate. Not tiered: specified as the set of metrics to collect."@en ;
+            rdfs:comment "The functional metrics and events that must be observable for a deployment unit. Not tiered: specified as the set of metrics to collect."@en ;
             rdfs:label "Monitoring"@en ;
             :nfr_analysis_guideline "For each aggregate, define the business metrics whose anomalies would reveal a problem; monitoring everything is not a realistic goal."@en ;
             :nfr_architecture_implication "System-wide monitoring is needed to detect and contain cascading failures."@en ;
@@ -461,10 +370,11 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/non_functional_requirement
 :non_functional_requirement rdf:type owl:Class ;
                             rdfs:subClassOf :nfr_specification ;
+                            owl:disjointWith :service_level ;
                             owl:disjointUnionOf ( :non_runtime_nfr
                                                   :runtime_nfr
                                                 ) ;
-                            rdfs:comment "A quality requirement on how a business capability is delivered rather than what it does. Specified per DDD aggregate and inherited by the application components and deployment units that realise it."@en ;
+                            rdfs:comment "A quality requirement on how a business capability is delivered rather than what it does. Attached to a deployment unit, or to the grouping construct that scopes it and inherited by the units it groups."@en ;
                             rdfs:label "Non-Functional Requirement"@en .
 
 
@@ -478,7 +388,7 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/performance
 :performance rdf:type owl:Class ;
              rdfs:subClassOf :runtime_nfr ;
-             rdfs:comment "Expected response time and throughput of the APIs and events that give access to an aggregate."@en ;
+             rdfs:comment "Expected response time and throughput of the APIs and events a deployment unit exposes."@en ;
              rdfs:label "Performance"@en ;
              rdfs:seeAlso <https://github.com/Netflix/chaosmonkey> ;
              :nfr_analysis_guideline "Gold: response time under 0.5 s and throughput above 50 operations/s. Silver: under 1 s and above 10 operations/s. Bronze: no specific performance requirement."@en ;
@@ -506,7 +416,7 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/scalability
 :scalability rdf:type owl:Class ;
              rdfs:subClassOf :runtime_nfr ;
-             rdfs:comment "How the aggregate must scale with growth in users, transactions, traffic and data size."@en ;
+             rdfs:comment "How a deployment unit must scale with growth in users, transactions, traffic and data size."@en ;
              rdfs:label "Scalability"@en ;
              :nfr_analysis_guideline "Classify by expected aggregate instances, concurrent API invocations and events per unit of time at low, medium and peak activity."@en ;
              :nfr_architecture_implication "The underlying platform must scale elastically in users, transactions, traffic and data volume."@en ;
@@ -516,7 +426,7 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 ###  https://nfr-shield-framework.github.io/ontology/nfr/security_privacy
 :security_privacy rdf:type owl:Class ;
                   rdfs:subClassOf :runtime_nfr ;
-                  rdfs:comment "The granularity at which data protection must be enforceable for an aggregate."@en ;
+                  rdfs:comment "The granularity at which data protection must be enforceable for the data a deployment unit holds."@en ;
                   rdfs:label "Security & Privacy"@en ;
                   rdfs:seeAlso <https://github.com/Netflix/security_monkey> ;
                   :nfr_analysis_guideline "Gold: protection configurable per aggregate instance and per attribute (e.g. personal data under GDPR). Silver: protection configurable per aggregate instance (e.g. VIP or employee customers). Bronze: uniform protection for the whole aggregate."@en ;
@@ -596,14 +506,6 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
 
 
 [ rdf:type owl:AllDisjointClasses ;
-  owl:members ( :aggregate
-                :application_component
-                :bounded_context
-              )
-] .
-
-
-[ rdf:type owl:AllDisjointClasses ;
   owl:members ( :auditing
                 :availability
                 :capacity
@@ -612,14 +514,6 @@ cado:container_orchestration_environment owl:disjointWith :domain_model ,
                 :performance
                 :scalability
                 :security_privacy
-              )
-] .
-
-
-[ rdf:type owl:AllDisjointClasses ;
-  owl:members ( :domain_model
-                :non_functional_requirement
-                :service_level
               )
 ] .
 
