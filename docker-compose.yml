@@ -2,7 +2,7 @@ name: cado
 
 services:
   rdf4j:
-    image: eclipse/rdf4j-workbench:5.0.0
+    image: eclipse/rdf4j-workbench:5.2.2-tomcat
     container_name: cado-rdf4j
     ports:
       - "127.0.0.1:8080:8080"
