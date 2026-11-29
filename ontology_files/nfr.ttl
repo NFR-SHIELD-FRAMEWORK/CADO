@@ -15,7 +15,7 @@
                                                         dcterms:publisher "NFR-SHIELD-FRAMEWORK" ;
                                                         dcterms:source "NFR module based on: Alfredo Muñoz, \"Non Functional Requirements Specification Framework for Corebanking Transformation to Cloud\", Medium, 2 April 2021." ;
                                                         dcterms:title "NFR: Non-Functional Requirements module for CADO" ;
-                                                        rdfs:comment "Extends CADO with non-functional requirements, based on an NFR specification framework for cloud core-banking. The requirement catalogue and its gold, silver and bronze levels follow that framework. Unlike the framework, which specifies requirements per Domain-Driven Design aggregate, this module attaches them to CADO's deployment constructs: to a deployment unit directly, or to the namespace, service or network that groups it, from which a property chain carries them to every grouped unit. Checking deployments against these requirements is left to separate validation rules (e.g. SHACL shapes)." ;
+                                                        rdfs:comment "Extends CADO with non-functional requirements, based on an NFR specification framework for cloud core-banking. The requirement catalogue and its gold, silver and bronze levels follow that framework. Unlike the framework, which specifies requirements per Domain-Driven Design aggregate, this module attaches them to CADO's deployment constructs: to a deployment unit directly, or to the namespace, service or network that groups it, from which a property chain carries them to every grouped unit. Deployments are checked against these requirements by Kyverno policies, selected through the policy keys of the requirement types and service levels (see policy_key)." ;
                                                         owl:priorVersion <https://nfr-shield-framework.github.io/ontology/nfr/version/1.0/> ;
                                                         owl:versionInfo "2.0" .
 
@@ -55,6 +55,12 @@ dcterms:title rdf:type owl:AnnotationProperty .
 :nfr_development_guideline rdf:type owl:AnnotationProperty ;
                            rdfs:comment "How engineers design and build components to meet this kind of NFR."@en ;
                            rdfs:label "development guideline"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/nfr/policy_key
+:policy_key rdf:type owl:AnnotationProperty ;
+            rdfs:comment "The text that links a requirement type or a service level to the Kyverno policies that enforce it. A policy carries the annotation nfr-shield-framework.github.io/requirement, set to the policy key of the requirement type it enforces, and, for requirement types with levels, nfr-shield-framework.github.io/min-level, set to the policy key of the lowest service level it applies to. A policy applies to a deployment unit when the unit has a requirement of that type whose level has a rank at least that of the policy's minimum level."@en ;
+            rdfs:label "policy key"@en .
 
 
 #################################################################
@@ -163,6 +169,15 @@ dcterms:title rdf:type owl:AnnotationProperty .
                     rdfs:label "min throughput (ops/s)"@en .
 
 
+###  https://nfr-shield-framework.github.io/ontology/nfr/rank
+:rank rdf:type owl:DatatypeProperty ,
+               owl:FunctionalProperty ;
+      rdfs:domain :service_level ;
+      rdfs:range xsd:positiveInteger ;
+      rdfs:comment "Orders the service levels from least to most strict: bronze 1, silver 2, gold 3. Used to select policies: a policy for a given minimum level applies to every level of equal or higher rank."@en ;
+      rdfs:label "rank"@en .
+
+
 ###  https://nfr-shield-framework.github.io/ontology/nfr/target_availability_percent
 :target_availability_percent rdf:type owl:DatatypeProperty ,
                                       owl:FunctionalProperty ;
@@ -194,7 +209,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
               rdfs:comment "Ease of extending the component with functionality not necessarily planned at design time (extensibility)."@en ;
               rdfs:label "Adaptability"@en ;
               :nfr_analysis_guideline "Gold: key component expected to gain functionality soon. Silver: changes possible but not yet clear. Bronze: no extensibility need foreseen."@en ;
-              :nfr_development_guideline "Apply the open/closed principle: mandatory for gold, recommended for silver."@en .
+              :nfr_development_guideline "Apply the open/closed principle: mandatory for gold, recommended for silver."@en ;
+              :policy_key "adaptability" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/auditing
@@ -205,7 +221,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
           rdfs:seeAlso <https://microservices.io/patterns/observability/audit-logging.html> ;
           :nfr_analysis_guideline "Gold: full traceability of every change, with enterprise identifiers and the ability to recover before and after values. Silver: as gold without value recovery. Bronze: traceability at API or event level only."@en ;
           :nfr_architecture_implication "Requires a centralised log manager that consolidates audit logs end to end, storing old and new values, timestamp and user."@en ;
-          :nfr_development_guideline "Provide traceability at code, business-event and data level, including API calls and event subscriptions."@en .
+          :nfr_development_guideline "Provide traceability at code, business-event and data level, including API calls and event subscriptions."@en ;
+          :policy_key "auditing" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/availability
@@ -217,7 +234,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                            <https://kubernetes.io/docs/setup/independent/ha-topology/> ;
               :nfr_analysis_guideline "Gold / High Criticality: practically no downtime; indicative targets about 99% availability and recovery under 30 s. Silver / Medium: short downtimes tolerated; about 95% and recovery under 10 min. Bronze / Low: about 90% and recovery under 30 min."@en ;
               :nfr_architecture_implication "Relies on the HA/DR model of the platform: replica redundancy and scaling policies of the Kubernetes cluster and the availability of resources outside the cluster such as databases."@en ;
-              :nfr_development_guideline "Gold: run on a platform that offers the required availability; do not depend synchronously on components or external resources of lower availability unless the call is protected by a circuit breaker; design for multiple replicas."@en .
+              :nfr_development_guideline "Gold: run on a platform that offers the required availability; do not depend synchronously on components or external resources of lower availability unless the call is protected by a circuit breaker; design for multiple replicas."@en ;
+              :policy_key "availability" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/bronze_level
@@ -231,7 +249,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
 :capacity rdf:type owl:Class ;
           rdfs:subClassOf :runtime_nfr ;
           rdfs:comment "The volume of data, users or transactions a deployment unit must be able to hold or process."@en ;
-          rdfs:label "Capacity"@en .
+          rdfs:label "Capacity"@en ;
+          :policy_key "capacity" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/data_consistency
@@ -241,7 +260,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                   rdfs:label "Data Consistency"@en ;
                   :nfr_analysis_guideline "Gold: immediate (ACID) consistency, which normally means the entities should be redesigned into the same aggregate. Silver: consistency within about 10 minutes. Bronze: consistency within the day, e.g. via batch."@en ;
                   :nfr_architecture_implication "Micro-service architectures generally support only eventual consistency across aggregates."@en ;
-                  :nfr_development_guideline "Transactional: ensure the platform manages transactions and that the entities live in the same aggregate. Eventual: choose an event channel with the required propagation speed and track that all events are handled."@en .
+                  :nfr_development_guideline "Transactional: ensure the platform manages transactions and that the entities live in the same aggregate. Eventual: choose an event channel with the required propagation speed and track that all events are handled."@en ;
+                  :policy_key "data-consistency" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/gold_availability
@@ -318,7 +338,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                  rdfs:label "Maintainability"@en ;
                  :nfr_analysis_guideline "Corrective: Gold under 2 h, Silver under 5 h, Bronze under 2 days, each with rollback to the previous version if the fix misses the deadline. Evolutive: Gold at least one release every 2 weeks, Silver monthly, Bronze every 3 months."@en ;
                  :nfr_architecture_implication "CI/CD must track declared API and event dependencies and trigger impact analysis on change; critical consumers need an anti-corruption layer."@en ;
-                 :nfr_development_guideline "Keep components small and modular, be explicit about upstream/downstream relationships, and design versioning (e.g. adapter-based) from the start."@en .
+                 :nfr_development_guideline "Keep components small and modular, be explicit about upstream/downstream relationships, and design versioning (e.g. adapter-based) from the start."@en ;
+                 :policy_key "maintainability" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/monitoring
@@ -328,7 +349,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
             rdfs:label "Monitoring"@en ;
             :nfr_analysis_guideline "For each aggregate, define the business metrics whose anomalies would reveal a problem; monitoring everything is not a realistic goal."@en ;
             :nfr_architecture_implication "System-wide monitoring is needed to detect and contain cascading failures."@en ;
-            :nfr_development_guideline "Provide traces at code, business-event and data level, with trace levels activated according to the kind of analysis."@en .
+            :nfr_development_guideline "Provide traces at code, business-event and data level, with trace levels activated according to the kind of analysis."@en ;
+            :policy_key "monitoring" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/multi_currency
@@ -338,7 +360,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                 rdfs:label "Multi-Currency"@en ;
                 :nfr_analysis_guideline "Gold: one instance supports several currencies, including conversions. Silver: one configurable currency per instance. Bronze: no multi-currency support."@en ;
                 :nfr_architecture_implication "Relevant mainly for aggregates dealing with international products."@en ;
-                :nfr_development_guideline "Gold: no hard-coded currency; conversion rules may apply. Silver: same, with more flexibility."@en .
+                :nfr_development_guideline "Gold: no hard-coded currency; conversion rules may apply. Silver: same, with more flexibility."@en ;
+                :policy_key "multi-currency" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/multi_language
@@ -348,7 +371,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                 rdfs:label "Multi-Language"@en ;
                 :nfr_analysis_guideline "Gold: one instance supports several languages (typical for customer-facing capabilities). Silver: one configurable language per instance. Bronze: no multi-language support."@en ;
                 :nfr_architecture_implication "Usually unnecessary for back-office components but required for customer channels."@en ;
-                :nfr_development_guideline "Gold: no hard-coded text; identify texts by key and resolve them through a translation dictionary."@en .
+                :nfr_development_guideline "Gold: no hard-coded text; identify texts by key and resolve them through a translation dictionary."@en ;
+                :policy_key "multi-language" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/multi_tenancy
@@ -358,7 +382,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                rdfs:label "Multi-Tenancy"@en ;
                :nfr_analysis_guideline "Gold: one aggregate instance serves several organisations. Silver: one organisation per instance, several instances possible. Bronze: a single organisation."@en ;
                :nfr_architecture_implication "Balance against simplicity; justified mainly by multi-entity or multi-country needs."@en ;
-               :nfr_development_guideline "Gold: externalise all parameters and segregate tenant data in a shared model. Silver: no hard-coded values; one tenant per instance."@en .
+               :nfr_development_guideline "Gold: externalise all parameters and segregate tenant data in a shared model. Silver: no hard-coded values; one tenant per instance."@en ;
+               :policy_key "multi-tenancy" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/nfr_specification
@@ -393,7 +418,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
              rdfs:seeAlso <https://github.com/Netflix/chaosmonkey> ;
              :nfr_analysis_guideline "Gold: response time under 0.5 s and throughput above 50 operations/s. Silver: under 1 s and above 10 operations/s. Bronze: no specific performance requirement."@en ;
              :nfr_architecture_implication "Performance is bounded by the platform (cluster replicas, scaling policies, virtualisation layer) and by resources running outside the cluster."@en ;
-             :nfr_development_guideline "Gold: choose a platform able to deliver the target, avoid run-time dependencies on other services, consider event sourcing for large data volumes and scale horizontally. Silver: budget for the latency of the services depended on and scale horizontally."@en .
+             :nfr_development_guideline "Gold: choose a platform able to deliver the target, avoid run-time dependencies on other services, consider event sourcing for large data volumes and scale horizontally. Silver: budget for the latency of the services depended on and scale horizontally."@en ;
+             :policy_key "performance" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/portability
@@ -403,7 +429,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
              rdfs:label "Portability"@en ;
              :nfr_analysis_guideline "Gold: deployable on any container platform provider, on or off premises. Silver: deployable on any instance of the chosen PaaS, including external clouds. Bronze: deployable only on the internal PaaS of one vendor."@en ;
              :nfr_architecture_implication "Drives the choice of open languages and protocols and whether a component can run in one or several clouds."@en ;
-             :nfr_development_guideline "Gold: no dependencies on other components or technical resources outside the container, no internal APIs, follow twelve-factor principles. Silver: as gold but platform services provided natively are allowed."@en .
+             :nfr_development_guideline "Gold: no dependencies on other components or technical resources outside the container, no internal APIs, follow twelve-factor principles. Silver: as gold but platform services provided natively are allowed."@en ;
+             :policy_key "portability" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/runtime_nfr
@@ -420,7 +447,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
              rdfs:label "Scalability"@en ;
              :nfr_analysis_guideline "Classify by expected aggregate instances, concurrent API invocations and events per unit of time at low, medium and peak activity."@en ;
              :nfr_architecture_implication "The underlying platform must scale elastically in users, transactions, traffic and data volume."@en ;
-             :nfr_development_guideline "Gold: full elastic scalability, avoiding (potentially all) dependencies. Lower tiers allow some dependencies. No code change should be needed to absorb more load."@en .
+             :nfr_development_guideline "Gold: full elastic scalability, avoiding (potentially all) dependencies. Lower tiers allow some dependencies. No code change should be needed to absorb more load."@en ;
+             :policy_key "scalability" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/security_privacy
@@ -431,7 +459,8 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                   rdfs:seeAlso <https://github.com/Netflix/security_monkey> ;
                   :nfr_analysis_guideline "Gold: protection configurable per aggregate instance and per attribute (e.g. personal data under GDPR). Silver: protection configurable per aggregate instance (e.g. VIP or employee customers). Bronze: uniform protection for the whole aggregate."@en ;
                   :nfr_architecture_implication "Secure every API through a gateway, including internal ones. Privacy rules must be defined in a single point of control and applied consistently wherever duplicated data is held."@en ;
-                  :nfr_development_guideline "Secure public-facing endpoints with an API gateway. Gold and Silver: use a data abstraction layer able to apply entity- and attribute-level policies. Bronze may rely on API-level security."@en .
+                  :nfr_development_guideline "Secure public-facing endpoints with an API gateway. Gold and Silver: use a data abstraction layer able to apply entity- and attribute-level policies. Bronze may rely on API-level security."@en ;
+                  :policy_key "security-privacy" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/nfr/service_level
@@ -441,7 +470,7 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                                      :gold_level
                                      :silver_level
                                    ) ;
-               rdfs:comment "The qualitative tier at which a non-functional requirement is specified (gold, silver or bronze). Value partition: every service level is exactly one of the three tiers."@en ;
+               rdfs:comment "The qualitative tier at which a non-functional requirement is specified (gold, silver or bronze). Value partition: every service level is exactly one of the three tiers. The module provides one individual per tier, gold, silver and bronze, ordered by rank."@en ;
                rdfs:label "Service Level"@en .
 
 
@@ -488,6 +517,37 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
                       rdfs:subClassOf :performance ;
                       rdfs:comment "DEFINED CLASS. A performance requirement at silver or bronze level."@en ;
                       rdfs:label "Sub-Gold Performance"@en .
+
+
+#################################################################
+#    Individuals
+#################################################################
+
+###  https://nfr-shield-framework.github.io/ontology/nfr/bronze
+:bronze rdf:type owl:NamedIndividual ,
+                 :bronze_level ;
+        :rank "1"^^xsd:positiveInteger ;
+        rdfs:comment "The bronze tier, for use as the value of hasLevel."@en ;
+        rdfs:label "Bronze"@en ;
+        :policy_key "bronze" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/nfr/gold
+:gold rdf:type owl:NamedIndividual ,
+               :gold_level ;
+      :rank "3"^^xsd:positiveInteger ;
+      rdfs:comment "The gold tier, for use as the value of hasLevel."@en ;
+      rdfs:label "Gold"@en ;
+      :policy_key "gold" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/nfr/silver
+:silver rdf:type owl:NamedIndividual ,
+                 :silver_level ;
+        :rank "2"^^xsd:positiveInteger ;
+        rdfs:comment "The silver tier, for use as the value of hasLevel."@en ;
+        rdfs:label "Silver"@en ;
+        :policy_key "silver" .
 
 
 #################################################################
