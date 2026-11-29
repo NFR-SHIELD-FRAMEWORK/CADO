@@ -248,7 +248,7 @@ cado:container_orchestration_environment owl:disjointWith :non_functional_requir
 ###  https://nfr-shield-framework.github.io/ontology/nfr/capacity
 :capacity rdf:type owl:Class ;
           rdfs:subClassOf :runtime_nfr ;
-          rdfs:comment "The volume of data, users or transactions a deployment unit must be able to hold or process."@en ;
+          rdfs:comment "The volume of data, users or transactions a deployment unit must be able to hold or process. Not tiered: specified as the volumes to support."@en ;
           rdfs:label "Capacity"@en ;
           :policy_key "capacity" .
 
