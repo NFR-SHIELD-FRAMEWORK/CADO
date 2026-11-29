@@ -1,5 +1,6 @@
 @prefix sh:     <http://www.w3.org/ns/shacl#> .
 @prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix cado:   <http://www.semanticweb.org/container-ontologies/2024/> .
 @prefix nfr:    <https://nfr-shield-framework.github.io/ontology/nfr/> .
@@ -12,3 +13,56 @@
     rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a requirement without a level, which would silently drop policies from the compliance matrix.
 
 Run them on the T-Box and the architect's asserted triples, before reasoning. The manifests themselves are checked by Kyverno policies, not by these shapes."""@en .
+
+# Only deployment units and grouping constructs carry requirements.
+shapes:RequirementHolder
+    a sh:NodeShape ;
+    rdfs:label "Requirement holder"@en ;
+    rdfs:comment "Only a deployment unit or a grouping construct (namespace, service or network) can have requirements. OWL would instead infer that anything with a requirement is one of these."@en ;
+    sh:targetSubjectsOf nfr:hasRequirement ;
+    sh:or ( [ sh:class cado:deployment_unit ] [ sh:class cado:group_by ] ) ;
+    sh:message "Only a deployment unit or a namespace, service or network can have requirements."@en .
+
+# Every requirement is of exactly one requirement type, the kind that has a policy key.
+shapes:RequirementType
+    a sh:NodeShape ;
+    rdfs:label "Requirement type"@en ;
+    rdfs:comment "Every requirement must be an instance of exactly one requirement type with a policy key, such as nfr:availability. A requirement typed only as nfr:runtime_nfr, or not typed at all, matches no policy."@en ;
+    sh:targetObjectsOf nfr:hasRequirement ;
+    sh:property [
+        sh:path ( rdf:type [ sh:zeroOrMorePath rdfs:subClassOf ] ) ;
+        sh:qualifiedValueShape [ sh:property [ sh:path nfr:policy_key ; sh:minCount 1 ] ] ;
+        sh:qualifiedMinCount 1 ;
+        sh:qualifiedMaxCount 1 ;
+        sh:message "A requirement must be of exactly one requirement type, such as nfr:availability."@en ;
+    ] .
+
+# Requirement types with levels: exactly one of the three provided levels.
+shapes:RequirementLevel
+    a sh:NodeShape ;
+    rdfs:label "Requirement level"@en ;
+    rdfs:comment "A requirement of a type with levels (all except monitoring and capacity) must have exactly one level, and it must be one of the provided individuals nfr:gold, nfr:silver or nfr:bronze, which carry the rank and policy key that policies are matched on."@en ;
+    sh:targetObjectsOf nfr:hasRequirement ;
+    sh:or (
+        [ sh:class nfr:monitoring ]
+        [ sh:class nfr:capacity ]
+        [ sh:property [
+            sh:path nfr:hasLevel ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:in ( nfr:gold nfr:silver nfr:bronze ) ;
+        ] ]
+    ) ;
+    sh:message "A requirement must have exactly one level: nfr:gold, nfr:silver or nfr:bronze. Only monitoring and capacity have none."@en .
+
+# Requirement types without levels.
+shapes:UntieredRequirement
+    a sh:NodeShape ;
+    rdfs:label "Untiered requirement"@en ;
+    rdfs:comment "Monitoring and capacity requirements are not tiered, so they have no level."@en ;
+    sh:targetClass nfr:monitoring , nfr:capacity ;
+    sh:property [
+        sh:path nfr:hasLevel ;
+        sh:maxCount 0 ;
+        sh:message "Monitoring and capacity requirements have no level."@en ;
+    ] .
