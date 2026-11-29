@@ -2,6 +2,4 @@
 <!-- Maps ontology imports to local files. Protege and ROBOT read this file automatically. -->
 <catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
     <uri name="http://www.semanticweb.org/container-ontologies/2024/" uri="entity.ttl"/>
-    <uri name="https://nfr-shield-framework.github.io/ontology/nfr/" uri="nfr.ttl"/>
-    <uri name="https://nfr-shield-framework.github.io/ontology/k8s/" uri="k8s.ttl"/>
-</catalog>
+    <uri name="https://nfr-shield-framework.github.io/ontology/nfr/" uri="nfr.ttl"/></catalog>

@@ -9,6 +9,6 @@
     a owl:Ontology ;
     owl:imports <https://nfr-shield-framework.github.io/ontology/nfr/> ;
     owl:versionInfo "0.1" ;
-    rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a deployment unit without a label or a requirement without a level, either of which would silently drop requirements from the compliance matrix.
+    rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a requirement without a level, which would silently drop policies from the compliance matrix.
 
 Run them on the T-Box and the architect's asserted triples, before reasoning. The manifests themselves are checked by Kyverno policies, not by these shapes."""@en .
