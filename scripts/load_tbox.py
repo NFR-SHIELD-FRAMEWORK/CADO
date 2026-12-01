@@ -3,8 +3,8 @@
 
 Each file listed in TBOX_FILES is a Turtle ontology. It is uploaded unchanged
 into the named graph that carries its ontology IRI, so CADO lands in
-<http://www.semanticweb.org/container-ontologies/2024/> and the NFR module in
-<https://nfr-shield-framework.github.io/ontology/nfr/>. Imports are not merged:
+<http://www.semanticweb.org/container-ontologies/2024/> and the compliance module in
+<https://nfr-shield-framework.github.io/ontology/compliance/>. Imports are not merged:
 an owl:imports is satisfied by the imported ontology's graph sitting in the
 same repository, and the script refuses a set of files that leaves an import
 unsatisfied. Uploading a file replaces its graph, so running again is safe.
@@ -42,7 +42,7 @@ from rdflib.namespace import OWL, RDF
 DEFAULTS = {
     "RDF4J_URL": "http://rdf4j:8080/rdf4j-server",
     "REPOSITORY_ID": "cado",
-    "TBOX_FILES": "tbox/entity.ttl,tbox/nfr.ttl",
+    "TBOX_FILES": "tbox/entity.ttl,tbox/compliance.ttl",
     "SHAPES_FILES": "tbox/shapes.ttl",
     "STORE_TYPE": "native",
     "WAIT_TIMEOUT_S": "120",

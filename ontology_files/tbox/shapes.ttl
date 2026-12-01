@@ -3,69 +3,97 @@
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix cado:   <http://www.semanticweb.org/container-ontologies/2024/> .
-@prefix nfr:    <https://nfr-shield-framework.github.io/ontology/nfr/> .
-@prefix shapes: <https://nfr-shield-framework.github.io/ontology/nfr/shapes/> .
+@prefix cmp:    <https://nfr-shield-framework.github.io/ontology/compliance/> .
+@prefix shapes: <https://nfr-shield-framework.github.io/ontology/compliance/shapes/> .
 
-<https://nfr-shield-framework.github.io/ontology/nfr/shapes/>
+<https://nfr-shield-framework.github.io/ontology/compliance/shapes/>
     a owl:Ontology ;
-    owl:imports <https://nfr-shield-framework.github.io/ontology/nfr/> ;
-    owl:versionInfo "0.1" ;
-    rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a requirement without a level, which would silently drop policies from the compliance matrix.
+    owl:imports <https://nfr-shield-framework.github.io/ontology/compliance/> ;
+    owl:versionInfo "0.2" ;
+    rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a compliance requirement without a standard, which would silently select no policy.
 
-Run them on the T-Box and the architect's asserted triples, before reasoning. The manifests themselves are checked by Kyverno policies, not by these shapes."""@en .
+Run them on the T-Box and the architect's asserted triples, before reasoning. A requirement typed with two standards, or with two minimum severities, is left to the reasoner: those classes are disjoint, so the ontology becomes inconsistent. The manifests themselves are checked by Kyverno policies, not by these shapes."""@en .
 
-# Only deployment units and grouping constructs carry requirements.
+# Only deployment units and grouping constructs carry compliance requirements.
 shapes:RequirementHolder
     a sh:NodeShape ;
     rdfs:label "Requirement holder"@en ;
-    rdfs:comment "Only a deployment unit or a grouping construct (namespace, service or network) can have requirements. OWL would instead infer that anything with a requirement is one of these."@en ;
-    sh:targetSubjectsOf nfr:hasRequirement ;
+    rdfs:comment "Only a deployment unit or a grouping construct (namespace, service or network) can have compliance requirements. OWL would instead infer that anything with one is a deployment unit or a grouping construct."@en ;
+    sh:targetSubjectsOf cmp:hasComplianceRequirement ;
     sh:or ( [ sh:class cado:deployment_unit ] [ sh:class cado:group_by ] ) ;
-    sh:message "Only a deployment unit or a namespace, service or network can have requirements."@en .
+    sh:message "Only a deployment unit or a namespace, service or network can have compliance requirements."@en .
 
-# Every requirement is of exactly one requirement type, the kind that has a policy key.
-shapes:RequirementType
+# Every requirement is of a concrete standard.
+shapes:RequirementStandard
     a sh:NodeShape ;
-    rdfs:label "Requirement type"@en ;
-    rdfs:comment "Every requirement must be an instance of one of the 14 requirement types, the classes with a policy key in nfr.ttl. A requirement typed only as nfr:runtime_nfr, or not typed at all, matches no policy. Being of two types at once is left to the reasoner: the types are disjoint, so it makes the ontology inconsistent. The types are listed one by one because RDF4J's SHACL engine ignores a shape whose path follows rdfs:subClassOf*, and silently skips sh:xone; keep the list in step with nfr.ttl."@en ;
-    sh:targetObjectsOf nfr:hasRequirement ;
+    rdfs:label "Requirement standard"@en ;
+    rdfs:comment "Every compliance requirement must be an instance of one of the 14 concrete standard classes of compliance.ttl: the 13 whose repository keys the Nirmata repository uses, and the custom standard. A requirement typed only with cmp:standard_requirement or cmp:cis_benchmark, or not typed at all, selects no policy. The classes are listed one by one because RDF4J's SHACL engine ignores a shape whose path follows rdfs:subClassOf*, and silently skips sh:xone; keep the list in step with compliance.ttl."@en ;
+    sh:targetObjectsOf cmp:hasComplianceRequirement ;
     sh:or (
-        [ sh:class nfr:adaptability ]     [ sh:class nfr:auditing ]
-        [ sh:class nfr:availability ]     [ sh:class nfr:capacity ]
-        [ sh:class nfr:data_consistency ] [ sh:class nfr:maintainability ]
-        [ sh:class nfr:monitoring ]       [ sh:class nfr:multi_currency ]
-        [ sh:class nfr:multi_language ]   [ sh:class nfr:multi_tenancy ]
-        [ sh:class nfr:performance ]      [ sh:class nfr:portability ]
-        [ sh:class nfr:scalability ]      [ sh:class nfr:security_privacy ]
+        [ sh:class cmp:cis_aks ]        [ sh:class cmp:cis_eks ]
+        [ sh:class cmp:cis_gke ]        [ sh:class cmp:cis_kubernetes ]
+        [ sh:class cmp:iso27001 ]       [ sh:class cmp:nist_800_53 ]
+        [ sh:class cmp:nsa_cisa ]       [ sh:class cmp:pci_dss ]
+        [ sh:class cmp:pss_baseline ]   [ sh:class cmp:pss_restricted ]
+        [ sh:class cmp:rbac_best_practices ] [ sh:class cmp:rbi ]
+        [ sh:class cmp:soc2 ]           [ sh:class cmp:custom_standard ]
     ) ;
-    sh:message "A requirement must be of one of the requirement types, such as nfr:availability."@en .
+    sh:message "A compliance requirement must be of a standard, such as cmp:pci_dss."@en .
 
-# Requirement types with levels: exactly one of the three provided levels.
-shapes:RequirementLevel
+# A requirement is typed only with classes of the compliance module.
+shapes:RequirementClasses
     a sh:NodeShape ;
-    rdfs:label "Requirement level"@en ;
-    rdfs:comment "A requirement of a type with levels (all except monitoring and capacity) must have exactly one level, and it must be one of the provided individuals nfr:gold, nfr:silver or nfr:bronze, which carry the rank and policy key that policies are matched on."@en ;
-    sh:targetObjectsOf nfr:hasRequirement ;
+    rdfs:label "Requirement classes"@en ;
+    rdfs:comment "A compliance requirement may only be typed with classes of compliance.ttl (and owl:NamedIndividual, which Protégé adds). This catches a misspelt class, such as cmp:min_severity_hgh, that would otherwise be ignored and let every policy through. Keep the list in step with compliance.ttl."@en ;
+    sh:targetObjectsOf cmp:hasComplianceRequirement ;
+    sh:property [
+        sh:path rdf:type ;
+        sh:in ( owl:NamedIndividual
+                cmp:compliance_requirement cmp:standard_requirement cmp:cis_benchmark
+                cmp:cis_aks cmp:cis_eks cmp:cis_gke cmp:cis_kubernetes
+                cmp:iso27001 cmp:nist_800_53 cmp:nsa_cisa cmp:pci_dss
+                cmp:pss_baseline cmp:pss_restricted cmp:rbac_best_practices
+                cmp:rbi cmp:soc2 cmp:custom_standard
+                cmp:minimum_severity
+                cmp:min_severity_low cmp:min_severity_medium
+                cmp:min_severity_high cmp:min_severity_critical ) ;
+    ] ;
+    sh:message "A compliance requirement may only be typed with a standard class, such as cmp:pci_dss, and a minimum severity class, such as cmp:min_severity_high."@en .
+
+# A requirement must belong to something.
+shapes:RequirementAttached
+    a sh:NodeShape ;
+    rdfs:label "Requirement attached"@en ;
+    rdfs:comment "A compliance requirement that no deployment unit or grouping construct has applies to nothing. OWL cannot report it, because it does not assume that what is not stated is false."@en ;
+    sh:targetClass cmp:compliance_requirement ;
+    sh:property [
+        sh:path [ sh:inversePath cmp:hasComplianceRequirement ] ;
+        sh:minCount 1 ;
+    ] ;
+    sh:message "A compliance requirement must belong to a deployment unit or a namespace, service or network, through cmp:hasComplianceRequirement."@en .
+
+# Every deployment unit and service can be bound to its Kubernetes objects by a label.
+shapes:ElementLabel
+    a sh:NodeShape ;
+    rdfs:label "Element label"@en ;
+    rdfs:comment "The teams bind their Kubernetes objects to the architecture with the label nfr-shield-framework.github.io/element, whose value is the local name of the element's IRI. That name must therefore be a valid label value: at most 63 characters, starting and ending with a letter or digit, with only letters, digits, '-', '_' and '.' in between. Every deployment unit and service is checked, not only those with requirements of their own, because a unit inherits the requirements of its groups."@en ;
+    sh:targetClass cado:deployment_unit , cado:service ;
+    sh:pattern "[/#][A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$" ;
+    sh:message "The local name of a deployment unit or service is its value for the label nfr-shield-framework.github.io/element, so it must be at most 63 letters, digits, '-', '_' or '.', starting and ending with a letter or digit."@en .
+
+# A namespace with requirements is bound to its Kubernetes Namespace by name.
+shapes:NamespaceName
+    a sh:NodeShape ;
+    rdfs:label "Namespace name"@en ;
+    rdfs:comment "A namespace with compliance requirements is bound to its Kubernetes Namespace by name, through the kubernetes.io/metadata.name label that Kubernetes sets on every namespace. It must therefore have exactly one namespace_name, a valid Kubernetes namespace name (DNS-1123 label): at most 63 lowercase letters, digits and '-', starting and ending with a letter or digit."@en ;
+    sh:targetSubjectsOf cmp:hasComplianceRequirement ;
     sh:or (
-        [ sh:class nfr:monitoring ]
-        [ sh:class nfr:capacity ]
+        [ sh:not [ sh:class cado:namespace ] ]
         [ sh:property [
-            sh:path nfr:hasLevel ;
+            sh:path cado:namespace_name ;
             sh:minCount 1 ;
             sh:maxCount 1 ;
-            sh:in ( nfr:gold nfr:silver nfr:bronze ) ;
+            sh:pattern "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" ;
         ] ]
     ) ;
-    sh:message "A requirement must have exactly one level: nfr:gold, nfr:silver or nfr:bronze. Only monitoring and capacity have none."@en .
-
-# Requirement types without levels.
-shapes:UntieredRequirement
-    a sh:NodeShape ;
-    rdfs:label "Untiered requirement"@en ;
-    rdfs:comment "Monitoring and capacity requirements are not tiered, so they have no level."@en ;
-    sh:targetClass nfr:monitoring , nfr:capacity ;
-    sh:property [
-        sh:path nfr:hasLevel ;
-        sh:maxCount 0 ;
-        sh:message "Monitoring and capacity requirements have no level."@en ;
-    ] .
+    sh:message "A namespace with compliance requirements needs one namespace_name, a valid Kubernetes namespace name such as shop."@en .

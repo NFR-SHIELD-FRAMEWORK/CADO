@@ -1,0 +1,59 @@
+# Compliance matrix: one row per element of the architecture that Kyverno can
+# check, and standard the element must comply with.
+#
+# Run on the T-Box and the Inferred graph, after the reasoner has applied the
+# groupedBy chain and the subclass axioms (a pss_restricted requirement is also
+# pss_baseline). Only elements that a Kubernetes platform deploys or creates are
+# returned: Kyverno checks nothing else, and Coverage reports the rest.
+#
+# The Engine joins each row with the policies of the company's repository whose
+# policies.kyverno.io/standards annotation lists ?standard and whose severity is
+# at least ?minSeverity (a policy without a severity always matches). It restricts
+# copies of those policies to the objects bound to the element: workloads and
+# services that carry the label nfr-shield-framework.github.io/element = ?label,
+# and the namespace named ?name.
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX cado: <http://www.semanticweb.org/container-ontologies/2024/>
+PREFIX cmp:  <https://nfr-shield-framework.github.io/ontology/compliance/>
+
+SELECT DISTINCT ?element ?label ?kind ?namespace ?name ?standard ?minSeverity
+WHERE {
+  ?element cmp:hasComplianceRequirement ?requirement .
+
+  # The standard: a class of the requirement that carries a repository key.
+  ?requirement rdf:type ?standardClass .
+  ?standardClass rdfs:subClassOf+ cmp:standard_requirement ;
+                 cmp:repository_key ?standard .
+
+  # The minimum severity, if the architect gave one.
+  OPTIONAL {
+    ?requirement rdf:type ?severityClass .
+    ?severityClass rdfs:subClassOf cmp:minimum_severity ;
+                   cmp:repository_key ?minSeverity .
+  }
+
+  # Only what a Kubernetes platform deploys or creates.
+  ?platform cado:artifact_format "kubernetes-manifest" .
+  {
+    ?platform cado:deploys ?element .
+    ?element rdf:type cado:deployment_unit .
+    BIND ("Workload" AS ?kind)
+    OPTIONAL { ?element cado:deployment_name ?name }
+    OPTIONAL { ?element cado:groupedBy ?ns . ?ns rdf:type cado:namespace ; cado:namespace_name ?namespace . }
+  } UNION {
+    ?platform cado:generatesGroupBy ?element .
+    ?element rdf:type cado:namespace ; cado:namespace_name ?name .
+    BIND ("Namespace" AS ?kind)
+  } UNION {
+    ?platform cado:generatesGroupBy ?element .
+    ?element rdf:type cado:service .
+    BIND ("Service" AS ?kind)
+    OPTIONAL { ?element cado:service_name ?name }
+    OPTIONAL { ?element cado:includesRunningInstance/cado:groupedBy ?ns . ?ns rdf:type cado:namespace ; cado:namespace_name ?namespace . }
+  }
+
+  # The value of the element label: the local name of the IRI.
+  BIND (REPLACE(STR(?element), "^.*[/#]", "") AS ?label)
+}
+ORDER BY ?kind ?namespace ?label ?standard
