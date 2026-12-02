@@ -40,7 +40,7 @@ dcterms:title rdf:type owl:AnnotationProperty .
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/kubernetes_kind
 :kubernetes_kind rdf:type owl:AnnotationProperty ;
-                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class. The objects themselves are bound to elements by the label nfr-shield-framework.github.io/element, whose value is the local name of the element's IRI (deployment units and services), or by name (namespaces). A policy that targets only cluster-wide kinds (Role, ClusterRole and their bindings, ServiceAccount) is installed unrestricted, for the whole cluster, when an element requires one of its standards. A policy that targets other kinds with no CADO class, such as Ingress or ResourceQuota, is bound to no element."@en ;
+                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class. The objects themselves are bound to elements by the label nfr-shield-framework.github.io/element, whose value is the local name of the element's IRI (deployment units and services), or by name (namespaces). Only the classes whose individuals can have compliance requirements carry a kind. A policy that targets only kinds that no class carries, such as Role, ServiceAccount, Ingress, ResourceQuota or Secret, is bound to no element: it is installed unrestricted, for the whole cluster, when the standard and minimum severity of any requirement select it."@en ;
                  rdfs:label "Kubernetes kind"@en .
 
 
@@ -103,17 +103,8 @@ cado:deployment_unit :kubernetes_kind "CronJob" ,
 cado:namespace :kubernetes_kind "Namespace" .
 
 
-###  http://www.semanticweb.org/container-ontologies/2024/secret
-cado:secret :kubernetes_kind "Secret" .
-
-
 ###  http://www.semanticweb.org/container-ontologies/2024/service
 cado:service :kubernetes_kind "Service" .
-
-
-###  http://www.semanticweb.org/container-ontologies/2024/storage
-cado:storage :kubernetes_kind "PersistentVolume" ,
-                              "PersistentVolumeClaim" .
 
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/cis_aks
@@ -164,7 +155,7 @@ cado:storage :kubernetes_kind "PersistentVolume" ,
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/compliance_requirement
 :compliance_requirement rdf:type owl:Class ;
-                        rdfs:comment "The top-level category of the compliance module, parallel to container_orchestration_environment. An individual of this class is the architect's statement that a deployment unit or grouping construct must comply with one standard, optionally only for policies of at least a given severity. The architect types it with exactly one concrete standard class and at most one minimum severity class; keeping both on one individual lets a unit that inherits requirements from several groups keep each severity with its own standard. A policy applies to an element when: the element has, directly or through a group, a requirement of a standard; the policy lists that standard's repository key in its policies.kyverno.io/standards annotation; the policy's severity meets the requirement's minimum severity, a policy without a severity being always selected; and the policy targets a kubernetes_kind of the element's class. Policies are identified by their path in the repository, because names repeat across folders."@en ;
+                        rdfs:comment "The top-level category of the compliance module, parallel to container_orchestration_environment. An individual of this class is the architect's statement that a deployment unit or grouping construct must comply with one standard, optionally only for policies of at least a given severity. The architect types it with exactly one concrete standard class and at most one minimum severity class; keeping both on one individual lets a unit that inherits requirements from several groups keep each severity with its own standard. A policy applies to an element when: the element has, directly or through a group, a requirement of a standard; the policy lists that standard's repository key in its policies.kyverno.io/standards annotation; the policy's severity meets the requirement's minimum severity, a policy without a severity being always selected; and the policy targets a kubernetes_kind of the element's class. A policy that targets only kinds that no class carries needs no element: any requirement whose standard and minimum severity select it installs it for the whole cluster. Policies are identified by their path in the repository, because names repeat across folders."@en ;
                         rdfs:label "Compliance Requirement"@en .
 
 
