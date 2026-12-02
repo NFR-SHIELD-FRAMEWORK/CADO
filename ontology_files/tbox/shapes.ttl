@@ -44,7 +44,7 @@ shapes:RequirementStandard
 shapes:RequirementClasses
     a sh:NodeShape ;
     rdfs:label "Requirement classes"@en ;
-    rdfs:comment "A compliance requirement may only be typed with classes of compliance.ttl (and owl:NamedIndividual, which Protégé adds). This catches a misspelt class, such as cmp:min_severity_hgh, that would otherwise be ignored and let every policy through. Keep the list in step with compliance.ttl."@en ;
+    rdfs:comment "A compliance requirement may only be typed with classes of compliance.ttl (and owl:NamedIndividual, which Protégé adds). This catches a misspelt class, such as cmp:min_severity_hgh, that would otherwise be ignored and let every policy through. Keep the list in step with compliance.ttl. RDF4J's SHACL engine also checks every superclass of each type, through its RDFS subclass reasoning, so a superclass given to a class of compliance.ttl, even an OWL restriction, must be added to the list too."@en ;
     sh:targetObjectsOf cmp:hasComplianceRequirement ;
     sh:property [
         sh:path rdf:type ;
@@ -57,8 +57,9 @@ shapes:RequirementClasses
                 cmp:minimum_severity
                 cmp:min_severity_low cmp:min_severity_medium
                 cmp:min_severity_high cmp:min_severity_critical ) ;
-    ] ;
-    sh:message "A compliance requirement may only be typed with a standard class, such as cmp:pci_dss, and a minimum severity class, such as cmp:min_severity_high."@en .
+        # On the property shape, which RDF4J and pySHACL report as the source of the result.
+        sh:message "A compliance requirement may only be typed with a standard class, such as cmp:pci_dss, and a minimum severity class, such as cmp:min_severity_high."@en ;
+    ] .
 
 # A requirement must belong to something.
 shapes:RequirementAttached
@@ -69,8 +70,8 @@ shapes:RequirementAttached
     sh:property [
         sh:path [ sh:inversePath cmp:hasComplianceRequirement ] ;
         sh:minCount 1 ;
-    ] ;
-    sh:message "A compliance requirement must belong to a deployment unit or a namespace, service or network, through cmp:hasComplianceRequirement."@en .
+        sh:message "A compliance requirement must belong to a deployment unit or a namespace, service or network, through cmp:hasComplianceRequirement."@en ;
+    ] .
 
 # Every deployment unit and service can be bound to its Kubernetes objects by a label.
 shapes:ElementLabel
