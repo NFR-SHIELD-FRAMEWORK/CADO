@@ -5,11 +5,13 @@
 @prefix cado:   <http://www.semanticweb.org/container-ontologies/2024/> .
 @prefix cmp:    <https://nfr-shield-framework.github.io/ontology/compliance/> .
 @prefix shapes: <https://nfr-shield-framework.github.io/ontology/compliance/shapes/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
 <https://nfr-shield-framework.github.io/ontology/compliance/shapes/>
     a owl:Ontology ;
     owl:imports <https://nfr-shield-framework.github.io/ontology/compliance/> ;
-    owl:versionInfo "0.2" ;
+    owl:versionInfo "1.0" ;
+    dcterms:issued "2026-12-02" ;
     rdfs:comment """SHACL shapes that check an architect's file before it is used. They are closed-world checks: they report what OWL treats as merely unknown, such as a compliance requirement without a standard, which would silently select no policy.
 
 Run them on the T-Box and the architect's asserted triples, before reasoning. A requirement typed with two standards, or with two minimum severities, is left to the reasoner: those classes are disjoint, so the ontology becomes inconsistent. The manifests themselves are checked by Kyverno policies, not by these shapes."""@en .
