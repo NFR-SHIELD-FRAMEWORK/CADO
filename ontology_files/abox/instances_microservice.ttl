@@ -4,11 +4,12 @@
 @prefix xml: <http://www.w3.org/XML/1998/namespace> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix cado: <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix cmp: <https://nfr-shield-framework.github.io/ontology/compliance/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @base <http://www.semanticweb.org/container-ontologies/2024/microservice-individuals> .
 
 <http://www.semanticweb.org/container-ontologies/2024/microservice-individuals> rdf:type owl:Ontology ;
-                                                                                 owl:imports cado: .
+                                                                                 owl:imports cmp: .
 
 #################################################################
 #    Individuals
@@ -54,6 +55,7 @@ cado:Api_Pod rdf:type owl:NamedIndividual ,
              cado:hasVolumeMount cado:Api_Pod_Mount ;
              cado:hostedBy cado:Node_B ;
              cado:runningInstanceOf cado:Api_Image ;
+             cmp:hasComplianceRequirement [ rdf:type cmp:pss_restricted ] ;
              cado:container_name "api" ;
              cado:cpu_limit "500m" ;
              cado:deployment_name "api-deployment" ;
@@ -72,6 +74,7 @@ cado:Api_Pod_Mount rdf:type owl:NamedIndividual ,
 cado:Api_Service rdf:type owl:NamedIndividual ,
                           cado:service ;
                  cado:includesRunningInstance cado:Api_Pod ;
+                 cmp:hasComplianceRequirement [ rdf:type cmp:soc2 , cmp:min_severity_medium ] ;
                  cado:service_name "api-svc" .
 
 
@@ -108,6 +111,7 @@ cado:Cache_Pod rdf:type owl:NamedIndividual ,
                cado:hasVolumeMount cado:Cache_Pod_Mount ;
                cado:hostedBy cado:Node_C ;
                cado:runningInstanceOf cado:Redis_Image ;
+               cmp:hasComplianceRequirement [ rdf:type cmp:custom_standard ] ;
                cado:container_name "cache" ;
                cado:deployment_name "cache-deployment" ;
                cado:memory_limit "256Mi" ;
@@ -282,6 +286,7 @@ cado:Shop_Namespace rdf:type owl:NamedIndividual ,
                     cado:includesRunningInstance cado:Api_Pod ,
                                                  cado:Cache_Pod ,
                                                  cado:Edge_Pod ;
+                    cmp:hasComplianceRequirement [ rdf:type cmp:nsa_cisa , cmp:min_severity_high ] ;
                     cado:namespace_name "shop" .
 
 

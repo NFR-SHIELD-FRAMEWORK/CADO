@@ -1,8 +1,10 @@
 """A-Box cases shared by check_compliance.py (pySHACL, owlrl) and check_rdf4j.py (RDF4J).
 
-Each case is Turtle added to abox/instances_microservice.ttl. GOOD must pass the shapes and
-the reasoner; every BAD_SHACL case must be rejected by the shapes; every BAD_OWL case passes
-the shapes and is left to the reasoner, which finds the ontology inconsistent.
+Each case is Turtle added to abox/instances_microservice.ttl, which already holds the shop's
+four requirements (PLAN.md, section 1). GOOD adds a named requirement on a Docker container and
+must pass the shapes and the reasoner; every BAD_SHACL case must be rejected by the shapes;
+every BAD_OWL case passes the shapes and is left to the reasoner, which finds the ontology
+inconsistent.
 """
 
 PREFIXES = """@prefix cado: <http://www.semanticweb.org/container-ontologies/2024/> .
@@ -11,12 +13,8 @@ PREFIXES = """@prefix cado: <http://www.semanticweb.org/container-ontologies/202
 @prefix :     <urn:example:architect#> .
 """
 GOOD = PREFIXES + """
-cado:Shop_Namespace cmp:hasComplianceRequirement [ a cmp:nsa_cisa , cmp:min_severity_high ] .
-cado:Api_Pod        cmp:hasComplianceRequirement [ a cmp:pss_restricted ] .
-cado:Api_Service    cmp:hasComplianceRequirement [ a cmp:soc2 , cmp:min_severity_medium ] .
 cado:Api_Container  cmp:hasComplianceRequirement :api_container_pci .
 :api_container_pci a owl:NamedIndividual , cmp:pci_dss .
-cado:Cache_Pod      cmp:hasComplianceRequirement [ a cmp:custom_standard ] .
 """
 BAD_SHACL = {
     "holder is an image": "cado:Api_Image cmp:hasComplianceRequirement [ a cmp:nsa_cisa ] .",
