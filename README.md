@@ -26,6 +26,7 @@ module's classes carry.
 | `ontology_files/abox/instances.ttl` | Example: WordPress and MySQL, without requirements |
 | `ontology_files/*/catalog-v001.xml` | Map the ontology IRIs to the local files, for Protégé and ROBOT |
 | `queries/`, `scripts/`, `tests/`, `docker-compose.yml` | Debugging tools for the ontology (see [Debugging tools](#debugging-tools)) |
+| `docs/` | Documentation in Greek (see [docs/README.md](docs/README.md)) |
 
 The NFR-SHIELD Engine and its CI use only the files in `ontology_files/tbox/`. The user loads
 them into the knowledge base (RDF4J) with `nfr-shield tbox store`.
@@ -125,6 +126,8 @@ rejects any write that breaks them.
 | Requirement attached | no requirement is left without a holder |
 | Element label | the local name of every deployment unit and service is a valid Kubernetes label value |
 | Namespace name | a namespace with requirements has one valid `cado:namespace_name` |
+
+[docs/shapes.md](docs/shapes.md) explains each shape in Greek, with the cases it rejects.
 
 Every shape is tested in RDF4J as well as in pySHACL, because RDF4J ignores SHACL features it
 does not support without telling the client. In RDF4J 5.2.2:
