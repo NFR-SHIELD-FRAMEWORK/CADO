@@ -58,8 +58,7 @@ policy και δεν βγάζει κανένα μήνυμα.
 @prefix :     <urn:example:architect#> .
 ```
 
-Όλα προέρχονται από το [`tests/cases.py`](../tests/cases.py) και ελέγχονται και στο pySHACL
-και στο RDF4J (βλ. [Έλεγχος](#έλεγχος)).
+Είναι περιπτώσεις που δοκιμάστηκαν στο RDF4J 5.2.2 (βλ. [Έλεγχος](#έλεγχος)).
 
 ## 1. `RequirementHolder`: ποιος μπορεί να έχει requirement
 
@@ -213,16 +212,18 @@ client. Γι' αυτό τα shapes είναι γραμμένα με περιορ
 
 ## Έλεγχος
 
-Κάθε αλλαγή στα shapes ελέγχεται και στο pySHACL και στο RDF4J, με τις ίδιες περιπτώσεις του
-[`tests/cases.py`](../tests/cases.py):
+Μια αλλαγή στα shapes ελέγχεται στο RDF4J, με το Engine, σε ένα repository μόνο για τον
+έλεγχο. Φόρτωσε το T-Box με τα νέα shapes, και μετά ένα A-Box με την περίπτωση που πρέπει να
+απορριφθεί:
 
 ```bash
-pip install -r tests/requirements.txt
-python tests/check_compliance.py                       # pySHACL και owlrl
-
 docker compose up -d rdf4j
-RDF4J_URL=http://localhost:8080/rdf4j-server python tests/check_rdf4j.py   # RDF4J, σε σύγκριση με pySHACL
+export RDF4J_REPOSITORY=shapes-check
+nfr-shield tbox store ontology_files/tbox/entity.ttl ontology_files/tbox/compliance.ttl \
+    --shapes ontology_files/tbox/shapes.ttl
+nfr-shield architecture store λάθος-abox.ttl     # πρέπει να απορριφθεί, με exit 1
+curl -X DELETE http://localhost:8080/rdf4j-server/repositories/shapes-check
 ```
 
-Για να προσθέσεις κανόνα, πρόσθεσε πρώτα στο `BAD_SHACL` μια περίπτωση που πρέπει να
-απορριφθεί. Έτσι οι δύο έλεγχοι δείχνουν αν κάποια μηχανή αγνοεί σιωπηλά τον νέο κανόνα.
+Δοκίμασε πρώτα την περίπτωση με το παλιό `shapes.ttl` και μετά με το νέο: αν περνά και στα δύο,
+το RDF4J αγνοεί σιωπηλά τον νέο κανόνα.

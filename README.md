@@ -25,7 +25,8 @@ module's classes carry.
 | `ontology_files/abox/instances_microservice.ttl` | Example: a three-tier "shop" on Docker Compose and Kubernetes, with compliance requirements |
 | `ontology_files/abox/instances.ttl` | Example: WordPress and MySQL, without requirements |
 | `ontology_files/*/catalog-v001.xml` | Map the ontology IRIs to the local files, for Protégé and ROBOT |
-| `queries/`, `scripts/`, `tests/`, `docker-compose.yml` | Debugging tools for the ontology (see [Debugging tools](#debugging-tools)) |
+| `queries/compliance-matrix.rq` | The compliance matrix query, for debugging (see [Local knowledge base](#local-knowledge-base)) |
+| `docker-compose.yml` | The knowledge base (RDF4J) for local work |
 | `docs/` | Documentation in Greek (see [docs/README.md](docs/README.md)) |
 
 The NFR-SHIELD Engine and its CI use only the files in `ontology_files/tbox/`. The user loads
@@ -129,8 +130,8 @@ rejects any write that breaks them.
 
 [docs/shapes.md](docs/shapes.md) explains each shape in Greek, with the cases it rejects.
 
-Every shape is tested in RDF4J as well as in pySHACL, because RDF4J ignores SHACL features it
-does not support without telling the client. In RDF4J 5.2.2:
+RDF4J ignores SHACL features it does not support without telling the client, so the shapes
+use only what it supports. In RDF4J 5.2.2:
 
 - paths with `rdfs:subClassOf*` and `sh:xone` are not supported;
 - an `sh:in` on `rdf:type` is also checked against every superclass of each type, so a
@@ -139,30 +140,25 @@ does not support without telling the client. In RDF4J 5.2.2:
 - a result reports the property shape that produced it, so `sh:message` goes on the property
   shape, not on the node shape that contains it.
 
-## Debugging tools
+## Local knowledge base
 
-These help develop and check the ontology. The Engine does not use them.
+`docker-compose.yml` starts the knowledge base, RDF4J 5.2.2, at
+`http://localhost:8080/rdf4j-server`. The NFR-SHIELD Engine loads the T-Box and the
+architectures into it:
 
 ```
-pip install -r tests/requirements.txt
-
-# pySHACL and owlrl: no T-Box individuals, the 14 invalid A-Boxes rejected by the shapes,
-# the 4 contradictions found by the reasoner, inheritance, and the 9 rows of the shop's
-# compliance matrix
-python tests/check_compliance.py
-
-# The same A-Box cases in RDF4J's SHACL engine, compared with pySHACL
 docker compose up -d rdf4j
-RDF4J_URL=http://localhost:8080/rdf4j-server python tests/check_rdf4j.py
 
-# Load the T-Box and the shapes into the repository "cado" (settings in scripts/load-tbox.conf)
-docker compose run --rm tbox-loader
+# from the Engine
+RDF4J_REPOSITORY=cado nfr-shield tbox store entity.ttl compliance.ttl --shapes shapes.ttl
+RDF4J_REPOSITORY=cado nfr-shield architecture store instances_microservice.ttl
 ```
 
-- `tests/cases.py` holds the A-Box cases shared by the two checks.
-- `tests/check_rdf4j.py` creates a throwaway in-memory repository and deletes it at the end.
-- `queries/compliance-matrix.rq` is the compliance matrix query: one row per element and
-  standard, with the minimum severity. The Engine keeps its own copy.
+`queries/compliance-matrix.rq` is the compliance matrix query: one row per element and
+standard, with the minimum severity. It can be run in the RDF4J workbench
+(`http://localhost:8080/rdf4j-workbench`). It is written for the graphs after the reasoner: until
+the Engine runs one, it shows only the requirements stated on each element, not those inherited
+from its groups.
 
 ## License
 

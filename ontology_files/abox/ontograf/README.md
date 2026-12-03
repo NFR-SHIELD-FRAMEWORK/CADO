@@ -28,4 +28,4 @@ The copy still passes the SHACL shapes of `tbox/shapes.ttl`: the named
 requirements are typed with the same compliance classes as the blank nodes
 were.
 
-Not used by the tests and not loaded by the Engine — safe to edit or delete.
+Not loaded by the Engine — safe to edit or delete.

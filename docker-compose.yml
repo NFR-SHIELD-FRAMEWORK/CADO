@@ -12,17 +12,5 @@ services:
       - rdf4j-data:/var/rdf4j
     restart: unless-stopped
 
-  tbox-loader:
-    build:
-      context: ./scripts
-    container_name: cado-tbox-loader
-    depends_on:
-      - rdf4j
-    volumes:
-      - ./ontology_files:/ontology:ro
-      - ./scripts/load_tbox.py:/app/load_tbox.py:ro
-      - ./scripts/load-tbox.conf:/app/load-tbox.conf:ro
-    restart: "no"
-
 volumes:
   rdf4j-data:
