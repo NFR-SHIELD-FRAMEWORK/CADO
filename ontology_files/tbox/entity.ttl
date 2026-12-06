@@ -1,0 +1,804 @@
+@prefix : <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@base <http://www.semanticweb.org/container-ontologies/2024/> .
+
+<http://www.semanticweb.org/container-ontologies/2024/> rdf:type owl:Ontology ;
+                                                         owl:versionIRI <http://www.semanticweb.org/container-ontologies/2024/version/2.0/> ;
+                                                         dcterms:creator "Georgios Korontanis" ;
+                                                         dcterms:license "https://opensource.org/licenses/MIT" ;
+                                                         dcterms:title "CADO: Container-Aware Deployment Ontology" ;
+                                                         rdfs:comment "A platform-agnostic vocabulary for container deployment workflows. CADO abstracts the concepts shared by Docker and Kubernetes so that a single deployment description can be transformed into the deployment artifacts of either platform." ;
+                                                         owl:versionInfo "2.0" .
+
+#################################################################
+#    Annotation properties
+#################################################################
+
+###  http://purl.org/dc/terms/creator
+dcterms:creator rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/license
+dcterms:license rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/title
+dcterms:title rdf:type owl:AnnotationProperty .
+
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/binds
+:binds rdf:type owl:ObjectProperty ;
+       rdfs:domain :deployment_unit ;
+       rdfs:range :storage ;
+       owl:propertyChainAxiom ( :hasVolumeMount
+                                :mountsStorage
+                              ) ;
+       rdfs:comment "Relates a deployment unit to a storage resource it attaches. Inferred from the property chain hasVolumeMount o mountsStorage."@en ;
+       rdfs:label "binds"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/composedOf
+:composedOf rdf:type owl:ObjectProperty ,
+                     owl:AsymmetricProperty ,
+                     owl:IrreflexiveProperty ;
+            rdfs:domain :platform ;
+            rdfs:range :container_orchestration_environment ;
+            rdfs:comment "Relates a platform to the entities that constitute it."@en ;
+            rdfs:label "composed of"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/containsMinimalDeploymentUnit
+:containsMinimalDeploymentUnit rdf:type owl:ObjectProperty ,
+                                        owl:AsymmetricProperty ,
+                                        owl:IrreflexiveProperty ;
+                               rdfs:domain :deployment_unit ;
+                               rdfs:range :minimal_deployment_unit ;
+                               rdfs:comment "Relates a composite deployment unit to the minimal deployment units it contains. Renamed from multipleMinimalDeploymentUnit."@en ;
+                               rdfs:label "contains minimal deployment unit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/convertsToContainer
+:convertsToContainer rdf:type owl:ObjectProperty ;
+                     rdfs:domain :runtime_environment ;
+                     rdfs:range :image ;
+                     rdfs:comment "Relates a runtime environment to an image it turns into a running container."@en ;
+                     rdfs:label "converts to container"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/dependsOn
+:dependsOn rdf:type owl:ObjectProperty ,
+                    owl:AsymmetricProperty ,
+                    owl:IrreflexiveProperty ;
+           rdfs:domain :deployment_unit ;
+           rdfs:range :deployment_unit ;
+           rdfs:comment "Relates a deployment unit to another that must be available before it starts. Replaces the depends_on data property."@en ;
+           rdfs:label "depends on"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/deployedBy
+:deployedBy rdf:type owl:ObjectProperty ;
+            owl:inverseOf :deploys ;
+            rdfs:domain :deployment_unit ;
+            rdfs:range :platform ;
+            rdfs:comment "Inverse of deploys."@en ;
+            rdfs:label "deployed by"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/deploys
+:deploys rdf:type owl:ObjectProperty ;
+         rdfs:domain :platform ;
+         rdfs:range :deployment_unit ;
+         rdfs:comment "Relates a platform to a deployment unit whose lifecycle it manages."@en ;
+         rdfs:label "deploys"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/generatesGroupBy
+:generatesGroupBy rdf:type owl:ObjectProperty ;
+                  rdfs:domain :platform ;
+                  rdfs:range :group_by ;
+                  rdfs:comment "Relates a platform to a grouping construct it creates."@en ;
+                  rdfs:label "generates group by"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/generatesSecret
+:generatesSecret rdf:type owl:ObjectProperty ;
+                 rdfs:domain :platform ;
+                 rdfs:range :secret ;
+                 rdfs:comment "Relates a platform to a secret it creates."@en ;
+                 rdfs:label "generates secret"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/generatesStorage
+:generatesStorage rdf:type owl:ObjectProperty ;
+                  rdfs:domain :platform ;
+                  rdfs:range :storage ;
+                  rdfs:comment "Relates a platform to a storage resource it provisions."@en ;
+                  rdfs:label "generates storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/groupedBy
+:groupedBy rdf:type owl:ObjectProperty ;
+           owl:inverseOf :includesRunningInstance ;
+           rdfs:domain :deployment_unit ;
+           rdfs:range :group_by ;
+           rdfs:comment "Inverse of includesRunningInstance."@en ;
+           rdfs:label "grouped by"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/hasEnvironmentVariable
+:hasEnvironmentVariable rdf:type owl:ObjectProperty ;
+                        rdfs:domain :deployment_unit ;
+                        rdfs:range :environment_variable ;
+                        rdfs:comment "Relates a deployment unit to an environment variable supplied to it."@en ;
+                        rdfs:label "has environment variable"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/hasVolumeMount
+:hasVolumeMount rdf:type owl:ObjectProperty ;
+                rdfs:domain :deployment_unit ;
+                rdfs:range :volume_mount ;
+                rdfs:comment "Relates a deployment unit to one of its volume mounts."@en ;
+                rdfs:label "has volume mount"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/hostedBy
+:hostedBy rdf:type owl:ObjectProperty ;
+          owl:inverseOf :hosts ;
+          rdfs:domain :deployment_unit ;
+          rdfs:range :host ;
+          rdfs:comment "Relates a deployment unit to the host on which it executes."@en ;
+          rdfs:label "hosted by"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/hosts
+:hosts rdf:type owl:ObjectProperty ;
+       rdfs:domain :host ;
+       rdfs:range :deployment_unit ;
+       rdfs:comment "Inverse of hostedBy."@en ;
+       rdfs:label "hosts"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/includesHost
+:includesHost rdf:type owl:ObjectProperty ;
+              rdfs:domain :platform ;
+              rdfs:range :host ;
+              rdfs:comment "Relates a platform to a host in its resource pool. Replaces the redundant multipleHosts."@en ;
+              rdfs:label "includes host"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/includesImage
+:includesImage rdf:type owl:ObjectProperty ;
+               rdfs:domain :image_registry ;
+               rdfs:range :image ;
+               rdfs:comment "Relates an image registry to an image it stores."@en ;
+               rdfs:label "includes image"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/includesRunningInstance
+:includesRunningInstance rdf:type owl:ObjectProperty ;
+                         rdfs:domain :group_by ;
+                         rdfs:range :deployment_unit ;
+                         rdfs:comment "Relates a grouping construct to a deployment unit within its scope."@en ;
+                         rdfs:label "includes running instance"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/loginTo
+:loginTo rdf:type owl:ObjectProperty ;
+         rdfs:domain :secret ;
+         rdfs:range :private_image_registry ;
+         rdfs:comment "Relates a secret to the private image registry it authenticates against."@en ;
+         rdfs:label "login to"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/mountsStorage
+:mountsStorage rdf:type owl:ObjectProperty ;
+               rdfs:domain :volume_mount ;
+               rdfs:range :storage ;
+               rdfs:comment "Relates a volume mount to the storage resource it attaches."@en ;
+               rdfs:label "mounts storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/pullsImageFrom
+:pullsImageFrom rdf:type owl:ObjectProperty ;
+                rdfs:domain [ rdf:type owl:Class ;
+                              owl:unionOf ( :platform
+                                            :runtime_environment
+                                          )
+                            ] ;
+                rdfs:range :image_registry ;
+                rdfs:comment "Relates a platform or runtime environment to an image registry it retrieves images from."@en ;
+                rdfs:label "pulls image from"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/reservesDiskSpaceOn
+:reservesDiskSpaceOn rdf:type owl:ObjectProperty ;
+                     rdfs:domain :storage ;
+                     rdfs:range :host ;
+                     rdfs:comment "Relates a storage resource to the host providing its backing disk space."@en ;
+                     rdfs:label "reserves disk space on"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/runningInstanceOf
+:runningInstanceOf rdf:type owl:ObjectProperty ;
+                   rdfs:domain :deployment_unit ;
+                   rdfs:range :image ;
+                   rdfs:comment "Relates a deployment unit to the image it was instantiated from."@en ;
+                   rdfs:label "running instance of"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/savedTo
+:savedTo rdf:type owl:ObjectProperty ;
+         rdfs:domain :image ;
+         rdfs:range :host ;
+         rdfs:comment "Relates an image to a host holding a local copy of it."@en ;
+         rdfs:label "saved to"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/unpacks
+:unpacks rdf:type owl:ObjectProperty ;
+         rdfs:domain :runtime_environment ;
+         rdfs:range :image ;
+         rdfs:comment "Relates a runtime environment to an image whose layers it extracts."@en ;
+         rdfs:label "unpacks"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/utilizedBy
+:utilizedBy rdf:type owl:ObjectProperty ;
+            owl:inverseOf :utilizes ;
+            rdfs:domain [ rdf:type owl:Class ;
+                          owl:unionOf ( :platform
+                                        :runtime_environment
+                                      )
+                        ] ;
+            rdfs:range [ rdf:type owl:Class ;
+                         owl:unionOf ( :platform
+                                       :runtime_environment
+                                     )
+                       ] ;
+            rdfs:comment "Inverse of utilizes."@en ;
+            rdfs:label "utilized by"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/utilizes
+:utilizes rdf:type owl:ObjectProperty ,
+                   owl:AsymmetricProperty ,
+                   owl:IrreflexiveProperty ;
+          rdfs:domain [ rdf:type owl:Class ;
+                        owl:unionOf ( :platform
+                                      :runtime_environment
+                                    )
+                      ] ;
+          rdfs:range [ rdf:type owl:Class ;
+                       owl:unionOf ( :platform
+                                     :runtime_environment
+                                   )
+                     ] ;
+          rdfs:comment "Relates a platform or runtime environment to a component it builds upon."@en ;
+          rdfs:label "utilizes"@en .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/artifact_format
+:artifact_format rdf:type owl:DatatypeProperty ,
+                          owl:FunctionalProperty ;
+                 rdfs:domain :platform ;
+                 rdfs:range xsd:string ;
+                 rdfs:comment "The concrete deployment artifact syntax a platform consumes, e.g. 'docker-compose' or 'kubernetes-manifest'. Used by the converter to select a serialisation backend without inspecting individual names."@en ;
+                 rdfs:label "artifact format"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/container_name
+:container_name rdf:type owl:DatatypeProperty ,
+                         owl:FunctionalProperty ;
+                rdfs:domain :deployment_unit ;
+                rdfs:range xsd:string ;
+                rdfs:comment "The name given to the container of a deployment unit."@en ;
+                rdfs:label "container name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/cpu_limit
+:cpu_limit rdf:type owl:DatatypeProperty ,
+                    owl:FunctionalProperty ;
+           rdfs:domain :deployment_unit ;
+           rdfs:range xsd:string ;
+           rdfs:comment "The maximum share of CPU a deployment unit may consume, e.g. '500m'."@en ;
+           rdfs:label "CPU limit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/deployment_name
+:deployment_name rdf:type owl:DatatypeProperty ,
+                          owl:FunctionalProperty ;
+                 rdfs:domain :deployment_unit ;
+                 rdfs:range xsd:string ;
+                 rdfs:comment "The name of the deployment object wrapping a deployment unit."@en ;
+                 rdfs:label "deployment name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/driver
+:driver rdf:type owl:DatatypeProperty ,
+                 owl:FunctionalProperty ;
+        rdfs:domain :storage ;
+        rdfs:range xsd:string ;
+        rdfs:comment "The storage driver backing a storage resource."@en ;
+        rdfs:label "driver"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/image_name
+:image_name rdf:type owl:DatatypeProperty ,
+                     owl:FunctionalProperty ;
+            rdfs:domain :image ;
+            rdfs:range xsd:string ;
+            rdfs:comment "The fully qualified image reference, including tag."@en ;
+            rdfs:label "image name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/memory_limit
+:memory_limit rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :deployment_unit ;
+              rdfs:range xsd:string ;
+              rdfs:comment "The maximum amount of memory a deployment unit may consume, e.g. '512Mi'."@en ;
+              rdfs:label "memory limit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/mount_path
+:mount_path rdf:type owl:DatatypeProperty ,
+                     owl:FunctionalProperty ;
+            rdfs:domain :volume_mount ;
+            rdfs:range xsd:string ;
+            rdfs:comment "The absolute path inside the deployment unit at which storage is mounted."@en ;
+            rdfs:label "mount path"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/namespace_name
+:namespace_name rdf:type owl:DatatypeProperty ,
+                         owl:FunctionalProperty ;
+                rdfs:domain :namespace ;
+                rdfs:range xsd:string ;
+                rdfs:comment "The name of a namespace."@en ;
+                rdfs:label "namespace name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/network_name
+:network_name rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :network ;
+              rdfs:range xsd:string ;
+              rdfs:comment "The name of a network."@en ;
+              rdfs:label "network name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/ports
+:ports rdf:type owl:DatatypeProperty ;
+       rdfs:domain :deployment_unit ;
+       rdfs:range xsd:string ;
+       rdfs:comment "A port mapping exposed by a deployment unit."@en ;
+       rdfs:label "ports"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/registry_url
+:registry_url rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :image_registry ;
+              rdfs:range xsd:anyURI ;
+              rdfs:comment "The endpoint at which an image registry is reachable."@en ;
+              rdfs:label "registry URL"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/replicas
+:replicas rdf:type owl:DatatypeProperty ,
+                   owl:FunctionalProperty ;
+          rdfs:domain :deployment_unit ;
+          rdfs:range xsd:nonNegativeInteger ;
+          rdfs:comment "The number of identical copies of a deployment unit to maintain."@en ;
+          rdfs:label "replicas"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/reserved_storage
+:reserved_storage rdf:type owl:DatatypeProperty ,
+                           owl:FunctionalProperty ;
+                  rdfs:domain :storage ;
+                  rdfs:range xsd:string ;
+                  rdfs:comment "The capacity requested for a storage resource, e.g. '1Gi'."@en ;
+                  rdfs:label "reserved storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/restart_policy
+:restart_policy rdf:type owl:DatatypeProperty ,
+                         owl:FunctionalProperty ;
+                rdfs:domain :deployment_unit ;
+                rdfs:range xsd:string ;
+                rdfs:comment "The policy governing restart of a deployment unit after exit."@en ;
+                rdfs:label "restart policy"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/service_name
+:service_name rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :service ;
+              rdfs:range xsd:string ;
+              rdfs:comment "The name of a service."@en ;
+              rdfs:label "service name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/variable_name
+:variable_name rdf:type owl:DatatypeProperty ,
+                        owl:FunctionalProperty ;
+               rdfs:domain :environment_variable ;
+               rdfs:range xsd:string ;
+               rdfs:comment "The key of an environment variable."@en ;
+               rdfs:label "variable name"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/variable_value
+:variable_value rdf:type owl:DatatypeProperty ,
+                         owl:FunctionalProperty ;
+                rdfs:domain :environment_variable ;
+                rdfs:range xsd:string ;
+                rdfs:comment "The value of an environment variable."@en ;
+                rdfs:label "variable value"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/version
+:version rdf:type owl:DatatypeProperty ,
+                  owl:FunctionalProperty ;
+         rdfs:domain :platform ;
+         rdfs:range xsd:string ;
+         rdfs:comment "The schema or product version declared by a platform."@en ;
+         rdfs:label "version"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/volume_host_path
+:volume_host_path rdf:type owl:DatatypeProperty ,
+                           owl:FunctionalProperty ;
+                  rdfs:domain :persistent ;
+                  rdfs:range xsd:string ;
+                  rdfs:comment "The path on the host backing a persistent storage resource."@en ;
+                  rdfs:label "volume host path"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/volume_name
+:volume_name rdf:type owl:DatatypeProperty ,
+                      owl:FunctionalProperty ;
+             rdfs:domain :storage ;
+             rdfs:range xsd:string ;
+             rdfs:comment "The name of a storage resource."@en ;
+             rdfs:label "volume name"@en .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/container_orchestration_environment
+:container_orchestration_environment rdf:type owl:Class ;
+                                     rdfs:comment "The top-level category of CADO. Any entity that participates in the description of a container deployment workflow."@en ;
+                                     rdfs:label "Container Orchestration Environment"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/deployment_unit
+:deployment_unit rdf:type owl:Class ;
+                 rdfs:subClassOf :container_orchestration_environment ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :binds ;
+                                   owl:allValuesFrom :storage
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :containsMinimalDeploymentUnit ;
+                                   owl:allValuesFrom :minimal_deployment_unit
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :dependsOn ;
+                                   owl:allValuesFrom :deployment_unit
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :hasEnvironmentVariable ;
+                                   owl:allValuesFrom :environment_variable
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :hasVolumeMount ;
+                                   owl:allValuesFrom :volume_mount
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :hostedBy ;
+                                   owl:allValuesFrom :host
+                                 ] ,
+                                 [ rdf:type owl:Restriction ;
+                                   owl:onProperty :runningInstanceOf ;
+                                   owl:allValuesFrom :image
+                                 ] ;
+                 rdfs:comment "A schedulable unit of execution created from one or more container images. Generalises a Docker container and a Kubernetes pod."@en ;
+                 rdfs:label "Deployment Unit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/environment_variable
+:environment_variable rdf:type owl:Class ;
+                      rdfs:subClassOf :container_orchestration_environment ,
+                                      [ rdf:type owl:Restriction ;
+                                        owl:onProperty :variable_name ;
+                                        owl:cardinality "1"^^xsd:nonNegativeInteger
+                                      ] ,
+                                      [ rdf:type owl:Restriction ;
+                                        owl:onProperty :variable_value ;
+                                        owl:cardinality "1"^^xsd:nonNegativeInteger
+                                      ] ;
+                      rdfs:comment "A name/value pair supplied to a deployment unit at start-up. Reified so that arbitrary variables can be modelled without extending the T-Box."@en ;
+                      rdfs:label "Environment Variable"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/ephemeral
+:ephemeral rdf:type owl:Class ;
+           rdfs:subClassOf :storage ;
+           owl:disjointWith :persistent ;
+           rdfs:comment "Storage whose contents do not survive the deployment unit that uses it."@en ;
+           rdfs:label "Ephemeral Storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/group_by
+:group_by rdf:type owl:Class ;
+          rdfs:subClassOf :container_orchestration_environment ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :includesRunningInstance ;
+                            owl:allValuesFrom :deployment_unit
+                          ] ;
+          rdfs:comment "A named grouping construct that scopes a set of deployment units and governs how they are addressed by one another. Subsumes Docker networks, Docker Swarm and Kubernetes services, and Kubernetes namespaces."@en ;
+          rdfs:label "Group By"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/host
+:host rdf:type owl:Class ;
+      rdfs:subClassOf :container_orchestration_environment ;
+      rdfs:comment "A physical or virtual machine that provides the compute and storage resources on which deployment units execute."@en ;
+      rdfs:label "Host"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/image
+:image rdf:type owl:Class ;
+       rdfs:subClassOf :container_orchestration_environment ,
+                       [ rdf:type owl:Restriction ;
+                         owl:onProperty :savedTo ;
+                         owl:allValuesFrom :host
+                       ] ;
+       rdfs:comment "An immutable, layered, read-only template from which deployment units are instantiated."@en ;
+       rdfs:label "Image"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/image_registry
+:image_registry rdf:type owl:Class ;
+                rdfs:subClassOf :container_orchestration_environment ,
+                                [ rdf:type owl:Restriction ;
+                                  owl:onProperty :includesImage ;
+                                  owl:allValuesFrom :image
+                                ] ;
+                rdfs:comment "A service that stores and distributes container images."@en ;
+                rdfs:label "Image Registry"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/minimal_deployment_unit
+:minimal_deployment_unit rdf:type owl:Class ;
+                         rdfs:subClassOf :deployment_unit ,
+                                         [ rdf:type owl:Restriction ;
+                                           owl:onProperty :runningInstanceOf ;
+                                           owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                                           owl:onClass :image
+                                         ] ;
+                         rdfs:comment "A deployment unit that cannot be decomposed further: it is the running instance of exactly one image. Corresponds to a single container."@en ;
+                         rdfs:label "Minimal Deployment Unit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/namespace
+:namespace rdf:type owl:Class ;
+           rdfs:subClassOf :group_by ;
+           rdfs:comment "A grouping construct that scopes deployment units by name isolation. Corresponds to a Kubernetes namespace."@en ;
+           rdfs:label "Namespace"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/network
+:network rdf:type owl:Class ;
+         rdfs:subClassOf :group_by ;
+         rdfs:comment "A grouping construct that scopes deployment units by link-layer reachability. Corresponds to a Docker network."@en ;
+         rdfs:label "Network"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/persistent
+:persistent rdf:type owl:Class ;
+            rdfs:subClassOf :storage ,
+                            [ rdf:type owl:Restriction ;
+                              owl:onProperty :reservesDiskSpaceOn ;
+                              owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                              owl:onClass :host
+                            ] ;
+            rdfs:comment "Storage whose contents survive the deployment unit that uses it, backed by disk space reserved on a host."@en ;
+            rdfs:label "Persistent Storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/platform
+:platform rdf:type owl:Class ;
+          rdfs:subClassOf :container_orchestration_environment ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :composedOf ;
+                            owl:allValuesFrom :container_orchestration_environment
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :deploys ;
+                            owl:allValuesFrom :deployment_unit
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :generatesGroupBy ;
+                            owl:allValuesFrom :group_by
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :generatesSecret ;
+                            owl:allValuesFrom :secret
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :generatesStorage ;
+                            owl:allValuesFrom :storage
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :includesHost ;
+                            owl:allValuesFrom :host
+                          ] ,
+                          [ rdf:type owl:Restriction ;
+                            owl:onProperty :pullsImageFrom ;
+                            owl:allValuesFrom :image_registry
+                          ] ;
+          rdfs:comment "A system that schedules deployment units onto hosts and manages their lifecycle."@en ;
+          rdfs:label "Platform"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/private_image_registry
+:private_image_registry rdf:type owl:Class ;
+                        rdfs:subClassOf :image_registry ;
+                        owl:disjointWith :public_image_registry ;
+                        rdfs:comment "An image registry whose images can only be pulled after authentication."@en ;
+                        rdfs:label "Private Image Registry"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/public_image_registry
+:public_image_registry rdf:type owl:Class ;
+                       rdfs:subClassOf :image_registry ;
+                       rdfs:comment "An image registry whose images can be pulled without authentication."@en ;
+                       rdfs:label "Public Image Registry"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/runtime_environment
+:runtime_environment rdf:type owl:Class ;
+                     rdfs:subClassOf :container_orchestration_environment ,
+                                     [ rdf:type owl:Restriction ;
+                                       owl:onProperty :convertsToContainer ;
+                                       owl:allValuesFrom :image
+                                     ] ,
+                                     [ rdf:type owl:Restriction ;
+                                       owl:onProperty :pullsImageFrom ;
+                                       owl:allValuesFrom :image_registry
+                                     ] ,
+                                     [ rdf:type owl:Restriction ;
+                                       owl:onProperty :unpacks ;
+                                       owl:allValuesFrom :image
+                                     ] ;
+                     rdfs:comment "The software layer that pulls images, unpacks them and converts them into running containers."@en ;
+                     rdfs:label "Runtime Environment"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/secret
+:secret rdf:type owl:Class ;
+        rdfs:subClassOf :container_orchestration_environment ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :loginTo ;
+                          owl:allValuesFrom :private_image_registry
+                        ] ;
+        rdfs:comment "Confidential data, typically credentials, consumed by a platform in order to authenticate against a private image registry."@en ;
+        rdfs:label "Secret"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/service
+:service rdf:type owl:Class ;
+         rdfs:subClassOf :group_by ;
+         rdfs:comment "A grouping construct that scopes deployment units behind a single stable endpoint. Corresponds to a Docker Swarm service or a Kubernetes service."@en ;
+         rdfs:label "Service"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/stateful_deployment_unit
+:stateful_deployment_unit rdf:type owl:Class ;
+                          owl:equivalentClass [ owl:intersectionOf ( :deployment_unit
+                                                                     [ rdf:type owl:Restriction ;
+                                                                       owl:onProperty :hasVolumeMount ;
+                                                                       owl:someValuesFrom [ rdf:type owl:Restriction ;
+                                                                                            owl:onProperty :mountsStorage ;
+                                                                                            owl:someValuesFrom :persistent
+                                                                                          ]
+                                                                     ]
+                                                                   ) ;
+                                                rdf:type owl:Class
+                                              ] ;
+                          rdfs:comment "DEFINED CLASS. A deployment unit that mounts at least one persistent storage resource. Inferred, not asserted."@en ;
+                          rdfs:label "Stateful Deployment Unit"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/storage
+:storage rdf:type owl:Class ;
+         rdfs:subClassOf :container_orchestration_environment ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :reservesDiskSpaceOn ;
+                           owl:allValuesFrom :host
+                         ] ;
+         rdfs:comment "A storage resource that can be attached to a deployment unit."@en ;
+         rdfs:label "Storage"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/subplatform
+:subplatform rdf:type owl:Class ;
+             owl:equivalentClass [ owl:intersectionOf ( :platform
+                                                        [ rdf:type owl:Restriction ;
+                                                          owl:onProperty :utilizedBy ;
+                                                          owl:someValuesFrom :platform
+                                                        ]
+                                                      ) ;
+                                   rdf:type owl:Class
+                                 ] ;
+             rdfs:comment "DEFINED CLASS. A platform that is utilised by another platform, i.e. it operates as a component of a larger platform rather than standalone. Inferred, not asserted."@en ;
+             rdfs:label "Subplatform"@en .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/volume_mount
+:volume_mount rdf:type owl:Class ;
+              rdfs:subClassOf :container_orchestration_environment ,
+                              [ rdf:type owl:Restriction ;
+                                owl:onProperty :mountsStorage ;
+                                owl:allValuesFrom :storage
+                              ] ,
+                              [ rdf:type owl:Restriction ;
+                                owl:onProperty :mountsStorage ;
+                                owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                                owl:onClass :storage
+                              ] ,
+                              [ rdf:type owl:Restriction ;
+                                owl:onProperty :mount_path ;
+                                owl:cardinality "1"^^xsd:nonNegativeInteger
+                              ] ;
+              rdfs:comment "The reified attachment of a storage resource to a deployment unit at a specific path. Reified so that one deployment unit may mount several storage resources unambiguously."@en ;
+              rdfs:label "Volume Mount"@en .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :deployment_unit
+                :environment_variable
+                :group_by
+                :host
+                :image
+                :image_registry
+                :platform
+                :runtime_environment
+                :secret
+                :storage
+                :volume_mount
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :namespace
+                :network
+                :service
+              )
+] .
+
+
+###  Generated by the OWL API (version 4.5.29) https://github.com/owlcs/owlapi

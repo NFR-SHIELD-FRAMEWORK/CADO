@@ -1,0 +1,350 @@
+@prefix : <http://www.semanticweb.org/container-ontologies/2024/microservice-individuals#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cado: <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix cmp: <https://nfr-shield-framework.github.io/ontology/compliance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <http://www.semanticweb.org/container-ontologies/2024/microservice-individuals> .
+
+<http://www.semanticweb.org/container-ontologies/2024/microservice-individuals> rdf:type owl:Ontology ;
+                                                                                 owl:imports cmp: .
+
+#################################################################
+#    Individuals
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Container
+cado:Api_Container rdf:type owl:NamedIndividual ,
+                            cado:minimal_deployment_unit ;
+                   cado:dependsOn cado:Cache_Container ;
+                   cado:hasEnvironmentVariable cado:Env_App_Env ,
+                                               cado:Env_Log_Level ,
+                                               cado:Env_Redis_Host ;
+                   cado:hasVolumeMount cado:Api_Container_Mount ;
+                   cado:hostedBy cado:Node_A ;
+                   cado:runningInstanceOf cado:Api_Image ;
+                   cado:container_name "api" ;
+                   cado:cpu_limit "500m" ;
+                   cado:memory_limit "512Mi" ;
+                   cado:replicas "2"^^xsd:nonNegativeInteger ;
+                   cado:restart_policy "unless-stopped" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Container_Mount
+cado:Api_Container_Mount rdf:type owl:NamedIndividual ,
+                                  cado:volume_mount ;
+                         cado:mountsStorage cado:Uploads_Volume_Docker ;
+                         cado:mount_path "/srv/uploads" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Image
+cado:Api_Image rdf:type owl:NamedIndividual ,
+                        cado:image ;
+               cado:image_name "registry.example.com/shop/api:2.3.1" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Pod
+cado:Api_Pod rdf:type owl:NamedIndividual ,
+                      cado:deployment_unit ;
+             cado:dependsOn cado:Cache_Pod ;
+             cado:hasEnvironmentVariable cado:Env_App_Env ,
+                                         cado:Env_Log_Level ,
+                                         cado:Env_Redis_Host ;
+             cado:hasVolumeMount cado:Api_Pod_Mount ;
+             cado:hostedBy cado:Node_B ;
+             cado:runningInstanceOf cado:Api_Image ;
+             cmp:hasComplianceRequirement [ rdf:type cmp:pss_restricted ] ;
+             cado:container_name "api" ;
+             cado:cpu_limit "500m" ;
+             cado:deployment_name "api-deployment" ;
+             cado:memory_limit "512Mi" ;
+             cado:replicas "2"^^xsd:nonNegativeInteger .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Pod_Mount
+cado:Api_Pod_Mount rdf:type owl:NamedIndividual ,
+                            cado:volume_mount ;
+                   cado:mountsStorage cado:Uploads_Volume_K8s ;
+                   cado:mount_path "/srv/uploads" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Api_Service
+cado:Api_Service rdf:type owl:NamedIndividual ,
+                          cado:service ;
+                 cado:includesRunningInstance cado:Api_Pod ;
+                 cmp:hasComplianceRequirement [ rdf:type cmp:soc2 , cmp:min_severity_medium ] ;
+                 cado:service_name "api-svc" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Backend_Network
+cado:Backend_Network rdf:type owl:NamedIndividual ,
+                              cado:network ;
+                     cado:includesRunningInstance cado:Api_Container ,
+                                                  cado:Cache_Container ;
+                     cado:network_name "backend" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Container
+cado:Cache_Container rdf:type owl:NamedIndividual ,
+                              cado:minimal_deployment_unit ;
+                     cado:hasVolumeMount cado:Cache_Container_Mount ;
+                     cado:hostedBy cado:Node_A ;
+                     cado:runningInstanceOf cado:Redis_Image ;
+                     cado:container_name "cache" ;
+                     cado:memory_limit "256Mi" ;
+                     cado:replicas "1"^^xsd:nonNegativeInteger ;
+                     cado:restart_policy "always" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Container_Mount
+cado:Cache_Container_Mount rdf:type owl:NamedIndividual ,
+                                    cado:volume_mount ;
+                           cado:mountsStorage cado:Cache_Scratch_Docker ;
+                           cado:mount_path "/data" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Pod
+cado:Cache_Pod rdf:type owl:NamedIndividual ,
+                        cado:deployment_unit ;
+               cado:hasVolumeMount cado:Cache_Pod_Mount ;
+               cado:hostedBy cado:Node_C ;
+               cado:runningInstanceOf cado:Redis_Image ;
+               cmp:hasComplianceRequirement [ rdf:type cmp:custom_standard ] ;
+               cado:container_name "cache" ;
+               cado:deployment_name "cache-deployment" ;
+               cado:memory_limit "256Mi" ;
+               cado:replicas "1"^^xsd:nonNegativeInteger .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Pod_Mount
+cado:Cache_Pod_Mount rdf:type owl:NamedIndividual ,
+                              cado:volume_mount ;
+                     cado:mountsStorage cado:Cache_Scratch_K8s ;
+                     cado:mount_path "/data" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Scratch_Docker
+cado:Cache_Scratch_Docker rdf:type owl:NamedIndividual ,
+                                   cado:ephemeral ;
+                          cado:volume_name "cache_scratch" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Cache_Scratch_K8s
+cado:Cache_Scratch_K8s rdf:type owl:NamedIndividual ,
+                                cado:ephemeral ;
+                       cado:volume_name "cache-scratch" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Company_Registry
+cado:Company_Registry rdf:type owl:NamedIndividual ,
+                               cado:private_image_registry ;
+                      cado:includesImage cado:Api_Image ;
+                      cado:registry_url "https://registry.example.com/"^^xsd:anyURI .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker
+cado:Docker rdf:type owl:NamedIndividual ,
+                     cado:platform ;
+            cado:deploys cado:Api_Container ,
+                         cado:Cache_Container ,
+                         cado:Edge_Container ;
+            cado:generatesGroupBy cado:Backend_Network ,
+                                  cado:Frontend_Network ;
+            cado:generatesSecret cado:Registry_Credentials ;
+            cado:generatesStorage cado:Cache_Scratch_Docker ,
+                                  cado:Uploads_Volume_Docker ;
+            cado:includesHost cado:Node_A ;
+            cado:pullsImageFrom cado:Company_Registry ,
+                                cado:Dockerhub ;
+            cado:artifact_format "docker-compose" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Dockerhub
+cado:Dockerhub rdf:type owl:NamedIndividual ,
+                        cado:public_image_registry ;
+               cado:includesImage cado:Nginx_Image ,
+                                  cado:Redis_Image ;
+               cado:registry_url "https://registry-1.docker.io/"^^xsd:anyURI .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Edge_Container
+cado:Edge_Container rdf:type owl:NamedIndividual ,
+                             cado:minimal_deployment_unit ;
+                    cado:dependsOn cado:Api_Container ;
+                    cado:hostedBy cado:Node_A ;
+                    cado:runningInstanceOf cado:Nginx_Image ;
+                    cado:container_name "edge" ;
+                    cado:cpu_limit "250m" ;
+                    cado:memory_limit "128Mi" ;
+                    cado:ports "443:443" ,
+                               "80:80" ;
+                    cado:replicas "3"^^xsd:nonNegativeInteger ;
+                    cado:restart_policy "always" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Edge_Pod
+cado:Edge_Pod rdf:type owl:NamedIndividual ,
+                       cado:deployment_unit ;
+              cado:dependsOn cado:Api_Pod ;
+              cado:hostedBy cado:Node_B ;
+              cado:runningInstanceOf cado:Nginx_Image ;
+              cado:container_name "edge" ;
+              cado:cpu_limit "250m" ;
+              cado:deployment_name "edge-deployment" ;
+              cado:memory_limit "128Mi" ;
+              cado:ports "443:443" ,
+                         "80:80" ;
+              cado:replicas "3"^^xsd:nonNegativeInteger .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_App_Env
+cado:Env_App_Env rdf:type owl:NamedIndividual ,
+                          cado:environment_variable ;
+                 cado:variable_name "APP_ENV" ;
+                 cado:variable_value "production" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_Log_Level
+cado:Env_Log_Level rdf:type owl:NamedIndividual ,
+                            cado:environment_variable ;
+                   cado:variable_name "LOG_LEVEL" ;
+                   cado:variable_value "info" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_Redis_Host
+cado:Env_Redis_Host rdf:type owl:NamedIndividual ,
+                             cado:environment_variable ;
+                    cado:variable_name "REDIS_HOST" ;
+                    cado:variable_value "cache" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Frontend_Network
+cado:Frontend_Network rdf:type owl:NamedIndividual ,
+                               cado:network ;
+                      cado:includesRunningInstance cado:Api_Container ,
+                                                   cado:Edge_Container ;
+                      cado:network_name "frontend" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Kubernetes
+cado:Kubernetes rdf:type owl:NamedIndividual ,
+                         cado:platform ;
+                cado:deploys cado:Api_Pod ,
+                             cado:Cache_Pod ,
+                             cado:Edge_Pod ;
+                cado:generatesGroupBy cado:Api_Service ,
+                                      cado:Shop_Namespace ;
+                cado:generatesSecret cado:Registry_Credentials ;
+                cado:generatesStorage cado:Cache_Scratch_K8s ,
+                                      cado:Uploads_Volume_K8s ;
+                cado:includesHost cado:Node_A ,
+                                  cado:Node_B ,
+                                  cado:Node_C ;
+                cado:pullsImageFrom cado:Company_Registry ,
+                                    cado:Dockerhub ;
+                cado:artifact_format "kubernetes-manifest" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Nginx_Image
+cado:Nginx_Image rdf:type owl:NamedIndividual ,
+                          cado:image ;
+                 cado:image_name "nginx:1.25-alpine" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Node_A
+cado:Node_A rdf:type owl:NamedIndividual ,
+                     cado:host .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Node_B
+cado:Node_B rdf:type owl:NamedIndividual ,
+                     cado:host .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Node_C
+cado:Node_C rdf:type owl:NamedIndividual ,
+                     cado:host .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Redis_Image
+cado:Redis_Image rdf:type owl:NamedIndividual ,
+                          cado:image ;
+                 cado:image_name "redis:7-alpine" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Registry_Credentials
+cado:Registry_Credentials rdf:type owl:NamedIndividual ,
+                                   cado:secret ;
+                          cado:loginTo cado:Company_Registry .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Shop_Namespace
+cado:Shop_Namespace rdf:type owl:NamedIndividual ,
+                             cado:namespace ;
+                    cado:includesRunningInstance cado:Api_Pod ,
+                                                 cado:Cache_Pod ,
+                                                 cado:Edge_Pod ;
+                    cmp:hasComplianceRequirement [ rdf:type cmp:nsa_cisa , cmp:min_severity_high ] ;
+                    cado:namespace_name "shop" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Uploads_Volume_Docker
+cado:Uploads_Volume_Docker rdf:type owl:NamedIndividual ,
+                                    cado:persistent ;
+                           cado:reservesDiskSpaceOn cado:Node_A ;
+                           cado:volume_name "shop_uploads" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Uploads_Volume_K8s
+cado:Uploads_Volume_K8s rdf:type owl:NamedIndividual ,
+                                 cado:persistent ;
+                        cado:reservesDiskSpaceOn cado:Node_A ;
+                        cado:reserved_storage "10Gi" ;
+                        cado:volume_host_path "/mnt/data/uploads" ;
+                        cado:volume_name "uploads-pv" .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDifferent ;
+  owl:distinctMembers ( cado:Api_Container
+                        cado:Api_Container_Mount
+                        cado:Api_Image
+                        cado:Api_Pod
+                        cado:Api_Pod_Mount
+                        cado:Api_Service
+                        cado:Backend_Network
+                        cado:Cache_Container
+                        cado:Cache_Container_Mount
+                        cado:Cache_Pod
+                        cado:Cache_Pod_Mount
+                        cado:Cache_Scratch_Docker
+                        cado:Cache_Scratch_K8s
+                        cado:Company_Registry
+                        cado:Docker
+                        cado:Dockerhub
+                        cado:Edge_Container
+                        cado:Edge_Pod
+                        cado:Env_App_Env
+                        cado:Env_Log_Level
+                        cado:Env_Redis_Host
+                        cado:Frontend_Network
+                        cado:Kubernetes
+                        cado:Nginx_Image
+                        cado:Node_A
+                        cado:Node_B
+                        cado:Node_C
+                        cado:Redis_Image
+                        cado:Registry_Credentials
+                        cado:Shop_Namespace
+                        cado:Uploads_Volume_Docker
+                        cado:Uploads_Volume_K8s
+                      )
+] .
+
+
+###  Generated by the OWL API (version 4.5.29) https://github.com/owlcs/owlapi

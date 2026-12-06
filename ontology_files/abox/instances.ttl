@@ -1,0 +1,363 @@
+@prefix : <http://www.semanticweb.org/container-ontologies/2024/individuals#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cado: <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <http://www.semanticweb.org/container-ontologies/2024/individuals> .
+
+<http://www.semanticweb.org/container-ontologies/2024/individuals> rdf:type owl:Ontology ;
+                                                                    owl:imports cado: .
+
+#################################################################
+#    Individuals
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/CRI-O
+cado:CRI-O rdf:type owl:NamedIndividual ,
+                    cado:runtime_environment ;
+           cado:pullsImageFrom cado:Dockerhub ;
+           cado:unpacks cado:MySQL_Docker_Image ,
+                        cado:Wordpress_Docker_Image ;
+           cado:utilizes cado:RunC .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Containerd
+cado:Containerd rdf:type owl:NamedIndividual ,
+                         cado:runtime_environment ;
+                cado:unpacks cado:MySQL_Docker_Image ,
+                             cado:Wordpress_Docker_Image .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker
+cado:Docker rdf:type owl:NamedIndividual ,
+                     cado:platform ;
+            cado:deploys cado:MySQL_Docker_Container ,
+                         cado:Wordpress_Docker_Container ;
+            cado:generatesGroupBy cado:Network ;
+            cado:generatesStorage cado:MySQL_Docker_Volume ,
+                                  cado:Wordpress_Docker_Volume ;
+            cado:utilizes cado:Docker_Compose ,
+                          cado:Docker_Engine ;
+            cado:artifact_format "docker-compose" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker_Compose
+cado:Docker_Compose rdf:type owl:NamedIndividual ,
+                             cado:platform ;
+                    cado:version "3.7" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker_Engine
+cado:Docker_Engine rdf:type owl:NamedIndividual ,
+                            cado:runtime_environment ;
+                   cado:utilizes cado:Containerd ,
+                                 cado:Dockerd ,
+                                 cado:RunC .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker_Swarm
+cado:Docker_Swarm rdf:type owl:NamedIndividual ,
+                           cado:platform ;
+                  cado:deploys cado:MySQL_Docker_Container ,
+                               cado:Wordpress_Docker_Container ;
+                  cado:includesHost cado:Physical_Machine ,
+                                    cado:Virtual_Machine ;
+                  cado:utilizes cado:Docker .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Docker_Swarm_Services
+cado:Docker_Swarm_Services rdf:type owl:NamedIndividual ,
+                                    cado:service .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Dockerd
+cado:Dockerd rdf:type owl:NamedIndividual ,
+                      cado:runtime_environment ;
+             cado:pullsImageFrom cado:Dockerhub .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Dockerhub
+cado:Dockerhub rdf:type owl:NamedIndividual ,
+                        cado:public_image_registry ;
+               cado:includesImage cado:MySQL_Docker_Image ,
+                                  cado:Wordpress_Docker_Image ;
+               cado:registry_url "https://registry-1.docker.io/"^^xsd:anyURI .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_MySQL_Database
+cado:Env_MySQL_Database rdf:type owl:NamedIndividual ,
+                                 cado:environment_variable ;
+                        cado:variable_name "MYSQL_DATABASE" ;
+                        cado:variable_value "example_db" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_MySQL_Root_Password
+cado:Env_MySQL_Root_Password rdf:type owl:NamedIndividual ,
+                                      cado:environment_variable ;
+                             cado:variable_name "MYSQL_ROOT_PASSWORD" ;
+                             cado:variable_value "example_password" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_Wordpress_DB_Host
+cado:Env_Wordpress_DB_Host rdf:type owl:NamedIndividual ,
+                                    cado:environment_variable ;
+                           cado:variable_name "WORDPRESS_DB_HOST" ;
+                           cado:variable_value "mysql" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_Wordpress_DB_Name
+cado:Env_Wordpress_DB_Name rdf:type owl:NamedIndividual ,
+                                    cado:environment_variable ;
+                           cado:variable_name "WORDPRESS_DB_NAME" ;
+                           cado:variable_value "example_db" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Env_Wordpress_DB_Password
+cado:Env_Wordpress_DB_Password rdf:type owl:NamedIndividual ,
+                                        cado:environment_variable ;
+                               cado:variable_name "WORDPRESS_DB_PASSWORD" ;
+                               cado:variable_value "example_password" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Hashicorp_Nomad
+cado:Hashicorp_Nomad rdf:type owl:NamedIndividual ,
+                              cado:platform ;
+                     cado:utilizes cado:Docker .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Kubernetes
+cado:Kubernetes rdf:type owl:NamedIndividual ,
+                         cado:platform ;
+                cado:deploys cado:MySQL_Pod ,
+                             cado:Wordpress_Pod ;
+                cado:generatesGroupBy cado:Namespace ;
+                cado:generatesStorage cado:MySQL_Kubernetes_Volume ,
+                                      cado:Wordpress_Kubernetes_Volume ;
+                cado:includesHost cado:Physical_Machine ,
+                                  cado:Virtual_Machine ;
+                cado:utilizes cado:CRI-O ;
+                cado:artifact_format "kubernetes-manifest" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Kubernetes_Services
+cado:Kubernetes_Services rdf:type owl:NamedIndividual ,
+                                  cado:service .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Mesos_Marathon
+cado:Mesos_Marathon rdf:type owl:NamedIndividual ,
+                             cado:platform ;
+                    cado:utilizes cado:Docker .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Docker_Container
+cado:MySQL_Docker_Container rdf:type owl:NamedIndividual ,
+                                     cado:minimal_deployment_unit ;
+                            cado:hasEnvironmentVariable cado:Env_MySQL_Database ,
+                                                        cado:Env_MySQL_Root_Password ;
+                            cado:hasVolumeMount cado:MySQL_Docker_Mount ;
+                            cado:hostedBy cado:Physical_Machine ;
+                            cado:runningInstanceOf cado:MySQL_Docker_Image ;
+                            cado:container_name "mysql" ;
+                            cado:restart_policy "always" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Docker_Image
+cado:MySQL_Docker_Image rdf:type owl:NamedIndividual ,
+                                 cado:image ;
+                        cado:savedTo cado:Physical_Machine ;
+                        cado:image_name "mysql:5.7" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Docker_Mount
+cado:MySQL_Docker_Mount rdf:type owl:NamedIndividual ,
+                                 cado:volume_mount ;
+                        cado:mountsStorage cado:MySQL_Docker_Volume ;
+                        cado:mount_path "/var/lib/mysql" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Docker_Volume
+cado:MySQL_Docker_Volume rdf:type owl:NamedIndividual ,
+                                  cado:persistent ;
+                         cado:reservesDiskSpaceOn cado:Physical_Machine ;
+                         cado:volume_name "mysql_data" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Kubernetes_Volume
+cado:MySQL_Kubernetes_Volume rdf:type owl:NamedIndividual ,
+                                      cado:persistent ;
+                             cado:reservesDiskSpaceOn cado:Physical_Machine ;
+                             cado:reserved_storage "1Gi" ;
+                             cado:volume_host_path "/mnt/data/mysql" ;
+                             cado:volume_name "mysql-pv" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Pod
+cado:MySQL_Pod rdf:type owl:NamedIndividual ,
+                        cado:deployment_unit ;
+               cado:containsMinimalDeploymentUnit cado:MySQL_Docker_Container ;
+               cado:hasEnvironmentVariable cado:Env_MySQL_Database ,
+                                           cado:Env_MySQL_Root_Password ;
+               cado:hasVolumeMount cado:MySQL_Pod_Mount ;
+               cado:hostedBy cado:Physical_Machine ;
+               cado:runningInstanceOf cado:MySQL_Docker_Image ;
+               cado:container_name "mysql" ;
+               cado:deployment_name "mysql-deployment" ;
+               cado:replicas "1"^^xsd:nonNegativeInteger .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/MySQL_Pod_Mount
+cado:MySQL_Pod_Mount rdf:type owl:NamedIndividual ,
+                              cado:volume_mount ;
+                     cado:mountsStorage cado:MySQL_Kubernetes_Volume ;
+                     cado:mount_path "/var/lib/mysql" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Namespace
+cado:Namespace rdf:type owl:NamedIndividual ,
+                        cado:namespace ;
+               cado:includesRunningInstance cado:MySQL_Pod ,
+                                            cado:Wordpress_Pod ;
+               cado:namespace_name "wordpress-namespace" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Network
+cado:Network rdf:type owl:NamedIndividual ,
+                      cado:network ;
+             cado:includesRunningInstance cado:MySQL_Docker_Container ,
+                                          cado:Wordpress_Docker_Container ;
+             cado:network_name "wordpress_network" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Physical_Machine
+cado:Physical_Machine rdf:type owl:NamedIndividual ,
+                               cado:host .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/RunC
+cado:RunC rdf:type owl:NamedIndividual ,
+                   cado:runtime_environment ;
+          cado:convertsToContainer cado:MySQL_Docker_Image ,
+                                   cado:Wordpress_Docker_Image .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Virtual_Machine
+cado:Virtual_Machine rdf:type owl:NamedIndividual ,
+                              cado:host .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Docker_Container
+cado:Wordpress_Docker_Container rdf:type owl:NamedIndividual ,
+                                         cado:minimal_deployment_unit ;
+                                cado:dependsOn cado:MySQL_Docker_Container ;
+                                cado:hasEnvironmentVariable cado:Env_Wordpress_DB_Host ,
+                                                            cado:Env_Wordpress_DB_Name ,
+                                                            cado:Env_Wordpress_DB_Password ;
+                                cado:hasVolumeMount cado:Wordpress_Docker_Mount ;
+                                cado:hostedBy cado:Virtual_Machine ;
+                                cado:runningInstanceOf cado:Wordpress_Docker_Image ;
+                                cado:container_name "wordpress" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Docker_Image
+cado:Wordpress_Docker_Image rdf:type owl:NamedIndividual ,
+                                     cado:image ;
+                            cado:savedTo cado:Virtual_Machine ;
+                            cado:image_name "wordpress:latest" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Docker_Mount
+cado:Wordpress_Docker_Mount rdf:type owl:NamedIndividual ,
+                                     cado:volume_mount ;
+                            cado:mountsStorage cado:Wordpress_Docker_Volume ;
+                            cado:mount_path "/var/www/html" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Docker_Volume
+cado:Wordpress_Docker_Volume rdf:type owl:NamedIndividual ,
+                                      cado:persistent ;
+                             cado:reservesDiskSpaceOn cado:Virtual_Machine ;
+                             cado:volume_name "wp-pv" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Kubernetes_Volume
+cado:Wordpress_Kubernetes_Volume rdf:type owl:NamedIndividual ,
+                                          cado:persistent ;
+                                 cado:reservesDiskSpaceOn cado:Physical_Machine ;
+                                 cado:reserved_storage "5Gi" ;
+                                 cado:volume_host_path "/mnt/data/wordpress" ;
+                                 cado:volume_name "wp-pv" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Pod
+cado:Wordpress_Pod rdf:type owl:NamedIndividual ,
+                            cado:deployment_unit ;
+                   cado:containsMinimalDeploymentUnit cado:Wordpress_Docker_Container ;
+                   cado:dependsOn cado:MySQL_Pod ;
+                   cado:hasEnvironmentVariable cado:Env_Wordpress_DB_Host ,
+                                               cado:Env_Wordpress_DB_Name ,
+                                               cado:Env_Wordpress_DB_Password ;
+                   cado:hasVolumeMount cado:Wordpress_Pod_Mount ;
+                   cado:hostedBy cado:Physical_Machine ;
+                   cado:runningInstanceOf cado:Wordpress_Docker_Image ;
+                   cado:container_name "wordpress" ;
+                   cado:deployment_name "wordpress-deployment" ;
+                   cado:replicas "1"^^xsd:nonNegativeInteger .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/Wordpress_Pod_Mount
+cado:Wordpress_Pod_Mount rdf:type owl:NamedIndividual ,
+                                  cado:volume_mount ;
+                         cado:mountsStorage cado:Wordpress_Kubernetes_Volume ;
+                         cado:mount_path "/var/www/html" .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDifferent ;
+  owl:distinctMembers ( cado:CRI-O
+                        cado:Containerd
+                        cado:Docker
+                        cado:Docker_Compose
+                        cado:Docker_Engine
+                        cado:Docker_Swarm
+                        cado:Docker_Swarm_Services
+                        cado:Dockerd
+                        cado:Dockerhub
+                        cado:Env_MySQL_Database
+                        cado:Env_MySQL_Root_Password
+                        cado:Env_Wordpress_DB_Host
+                        cado:Env_Wordpress_DB_Name
+                        cado:Env_Wordpress_DB_Password
+                        cado:Hashicorp_Nomad
+                        cado:Kubernetes
+                        cado:Kubernetes_Services
+                        cado:Mesos_Marathon
+                        cado:MySQL_Docker_Container
+                        cado:MySQL_Docker_Image
+                        cado:MySQL_Docker_Mount
+                        cado:MySQL_Docker_Volume
+                        cado:MySQL_Kubernetes_Volume
+                        cado:MySQL_Pod
+                        cado:MySQL_Pod_Mount
+                        cado:Namespace
+                        cado:Network
+                        cado:Physical_Machine
+                        cado:RunC
+                        cado:Virtual_Machine
+                        cado:Wordpress_Docker_Container
+                        cado:Wordpress_Docker_Image
+                        cado:Wordpress_Docker_Mount
+                        cado:Wordpress_Docker_Volume
+                        cado:Wordpress_Kubernetes_Volume
+                        cado:Wordpress_Pod
+                        cado:Wordpress_Pod_Mount
+                      )
+] .
+
+
+###  Generated by the OWL API (version 4.5.29) https://github.com/owlcs/owlapi

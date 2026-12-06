@@ -1,0 +1,345 @@
+@prefix : <https://nfr-shield-framework.github.io/ontology/compliance/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cado: <http://www.semanticweb.org/container-ontologies/2024/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@base <https://nfr-shield-framework.github.io/ontology/compliance/> .
+
+<https://nfr-shield-framework.github.io/ontology/compliance/> rdf:type owl:Ontology ;
+    owl:versionIRI <https://nfr-shield-framework.github.io/ontology/compliance/version/1.0/> ;
+    owl:imports cado: ;
+    dcterms:issued "2026-12-02" ;
+    dcterms:license "https://opensource.org/licenses/MIT" ;
+    dcterms:publisher "NFR-SHIELD-FRAMEWORK" ;
+    dcterms:source "Standard keys and severities of the Nirmata Kyverno policy repository, https://github.com/nirmata/kyverno-policies, as its policies.kyverno.io/standards annotation and its compliance/mappings.yaml use them at commit a71c3d81bb69d9d2c56355aa23305133ce57680a (30 November 2026)." ;
+    dcterms:title "Compliance: Kyverno policy compliance module for CADO" ;
+    rdfs:comment "Extends CADO with the compliance standards of the Nirmata Kyverno policy repository. The module is schema only: every standard, and every minimum severity, is a class. The architect's A-Box holds all the individuals: the architecture, as CADO individuals, and the compliance requirements on them. A requirement is an individual typed with one standard class, such as pci_dss, and optionally one minimum severity class, such as min_severity_high, attached to a deployment unit or to the namespace, service or network that groups it. Policies are not modelled here: they stay in the company's policy repository, which starts from the Nirmata repository. Each policy names the standards it belongs to in its policies.kyverno.io/standards annotation, and its severity in policies.kyverno.io/severity, using the repository keys of the classes of this module. The Engine selects for each element the policies of its standards, restricts copies of them to the Kubernetes objects bound to the element, and reports the results against the element. Replaces the NFR module (nfr.ttl 2.0), whose requirement types and gold, silver and bronze levels have no counterpart in the repository."@en ;
+    owl:versionInfo "1.0" .
+
+#################################################################
+#    Annotation properties
+#################################################################
+
+###  http://purl.org/dc/terms/issued
+dcterms:issued rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/license
+dcterms:license rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/publisher
+dcterms:publisher rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/source
+dcterms:source rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/title
+dcterms:title rdf:type owl:AnnotationProperty .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/kubernetes_kind
+:kubernetes_kind rdf:type owl:AnnotationProperty ;
+                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class. The objects themselves are bound to elements by the annotation nfr-shield-framework.github.io/element, whose value is the element's IRI (deployment units and services), or by name (namespaces). Only the classes whose individuals can have compliance requirements carry a kind. A policy that targets a namespaced kind that no class carries, such as Role, ServiceAccount, Ingress, ResourceQuota or Secret, is bound to no element: it is restricted to the namespaces whose requirements select it by standard and minimum severity. A policy that targets only cluster-scoped kinds, such as ClusterRole or ClusterRoleBinding, is not installed."@en ;
+                 rdfs:label "Kubernetes kind"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/rank
+:rank rdf:type owl:AnnotationProperty ;
+      rdfs:comment "Orders the minimum severity classes from least to most severe: low 1, medium 2, high 3, critical 4. A requirement selects a policy only if the policy's severity has a rank at least that of the requirement's minimum severity."@en ;
+      rdfs:label "rank"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/repository_key
+:repository_key rdf:type owl:AnnotationProperty ;
+                rdfs:comment "The text that links a class of this module to the policy repository. For a standard, the key that policies list in their policies.kyverno.io/standards annotation, as the Nirmata repository and its compliance/mappings.yaml use it. For a minimum severity, the value of the policies.kyverno.io/severity annotation it stands for."@en ;
+                rdfs:label "repository key"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/standard_domain
+:standard_domain rdf:type owl:AnnotationProperty ;
+                 rdfs:comment "An area the standard covers, as the domain field of compliance/mappings.yaml gives it: kubernetes, cloud-infra, governance, identity-rbac or data-protection."@en ;
+                 rdfs:label "standard domain"@en .
+
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/hasComplianceRequirement
+:hasComplianceRequirement rdf:type owl:ObjectProperty ;
+                          rdfs:domain [ rdf:type owl:Class ;
+                                        owl:unionOf ( cado:deployment_unit
+                                                      cado:group_by
+                                                    )
+                                      ] ;
+                          rdfs:range :compliance_requirement ;
+                          owl:propertyChainAxiom ( cado:groupedBy
+                                                   :hasComplianceRequirement
+                                                 ) ,
+                                                 ( cado:dependsOn
+                                                   :hasComplianceRequirement
+                                                 ) ;
+                          rdfs:comment "Relates a deployment unit, or a grouping construct (namespace, service or network), to a compliance requirement it must meet. The requirements of a grouping construct are inherited by every deployment unit it groups, through the property chain groupedBy followed by hasComplianceRequirement. A deployment unit also inherits the requirements of every deployment unit it depends on, through the property chain dependsOn followed by hasComplianceRequirement: a unit that calls one in the scope of a standard is in that scope too."@en ;
+                          rdfs:label "has compliance requirement"@en .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  http://www.semanticweb.org/container-ontologies/2024/container_orchestration_environment
+cado:container_orchestration_environment owl:disjointWith :compliance_requirement .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/deployment_unit
+cado:deployment_unit :kubernetes_kind "CronJob" ,
+                                      "DaemonSet" ,
+                                      "Deployment" ,
+                                      "Job" ,
+                                      "Pod" ,
+                                      "ReplicaSet" ,
+                                      "StatefulSet" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/namespace
+cado:namespace :kubernetes_kind "Namespace" .
+
+
+###  http://www.semanticweb.org/container-ontologies/2024/service
+cado:service :kubernetes_kind "Service" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/cis_aks
+:cis_aks rdf:type owl:Class ;
+         rdfs:subClassOf :cis_benchmark ;
+         rdfs:comment "A requirement to comply with the CIS Azure AKS Benchmark v2.0.0."@en ;
+         rdfs:label "CIS Azure AKS Benchmark v2.0.0"@en ;
+         :repository_key "cis-aks" ;
+         :standard_domain "cloud-infra" ,
+                          "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/cis_benchmark
+:cis_benchmark rdf:type owl:Class ;
+               rdfs:subClassOf :standard_requirement ;
+               rdfs:comment "A requirement to comply with one of the CIS benchmarks, whose bundles the repository keeps under compliance/cis/. Groups the four benchmarks; a requirement must name one of them."@en ;
+               rdfs:label "CIS Benchmark"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/cis_eks
+:cis_eks rdf:type owl:Class ;
+         rdfs:subClassOf :cis_benchmark ;
+         rdfs:comment "A requirement to comply with the CIS Amazon EKS Benchmark v2.0.0."@en ;
+         rdfs:label "CIS Amazon EKS Benchmark v2.0.0"@en ;
+         :repository_key "cis-eks" ;
+         :standard_domain "cloud-infra" ,
+                          "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/cis_gke
+:cis_gke rdf:type owl:Class ;
+         rdfs:subClassOf :cis_benchmark ;
+         rdfs:comment "A requirement to comply with the CIS Google GKE Benchmark v2.0.0."@en ;
+         rdfs:label "CIS Google GKE Benchmark v2.0.0"@en ;
+         :repository_key "cis-gke" ;
+         :standard_domain "cloud-infra" ,
+                          "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/cis_kubernetes
+:cis_kubernetes rdf:type owl:Class ;
+                rdfs:subClassOf :cis_benchmark ;
+                rdfs:comment "A requirement to comply with the CIS Kubernetes Benchmark v2.0.1."@en ;
+                rdfs:label "CIS Kubernetes Benchmark v2.0.1"@en ;
+                :repository_key "cis-kubernetes" ;
+                :standard_domain "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/compliance_requirement
+:compliance_requirement rdf:type owl:Class ;
+                        rdfs:comment "The top-level category of the compliance module, parallel to container_orchestration_environment. An individual of this class is the architect's statement that a deployment unit or grouping construct must comply with one standard, optionally only for policies of at least a given severity. The architect types it with exactly one concrete standard class and at most one minimum severity class; keeping both on one individual lets a unit that inherits requirements from several groups keep each severity with its own standard. A policy applies to an element when: the element has, directly, through a group or through a deployment unit it depends on, a requirement of a standard; the policy belongs to that standard, as the compliance/mappings.yaml of the Nirmata repository says, or as the company declares with the standard's repository key in the policy's policies.kyverno.io/standards annotation; the policy's severity meets the requirement's minimum severity, a policy without a severity being always selected; and the policy targets a kubernetes_kind of the element's class. A policy that targets a namespaced kind that no class carries is restricted to the namespaces whose requirements select it, and one that targets only cluster-scoped kinds is not installed: no policy is installed for the whole cluster. A Nirmata policy is identified by its key in compliance/mappings.yaml, because names repeat across folders."@en ;
+                        rdfs:label "Compliance Requirement"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/custom_standard
+:custom_standard rdf:type owl:Class ;
+                 rdfs:subClassOf :standard_requirement ;
+                 rdfs:comment "A requirement to comply with the company's own standard: policies it chooses itself, typically ones the Nirmata repository assigns to no standard, such as those under cost-management, eks-best-practices or workload-security, or policies of its own. The company marks them by adding the key custom to their policies.kyverno.io/standards annotation. A company that needs several custom standards can add subclasses of this class, each with its own repository key."@en ;
+                 rdfs:label "Custom Standard"@en ;
+                 :repository_key "custom" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/iso27001
+:iso27001 rdf:type owl:Class ;
+          rdfs:subClassOf :standard_requirement ;
+          rdfs:comment "A requirement to comply with ISO/IEC 27001."@en ;
+          rdfs:label "ISO 27001"@en ;
+          :repository_key "iso27001" ;
+          :standard_domain "governance" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/min_severity_critical
+:min_severity_critical rdf:type owl:Class ;
+                       rdfs:subClassOf :minimum_severity ;
+                       rdfs:comment "Selects only the policies of critical severity, and policies without a severity."@en ;
+                       rdfs:label "Minimum severity: critical"@en ;
+                       :rank "4"^^xsd:positiveInteger ;
+                       :repository_key "critical" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/min_severity_high
+:min_severity_high rdf:type owl:Class ;
+                   rdfs:subClassOf :minimum_severity ;
+                   rdfs:comment "Selects the policies of high or critical severity, and policies without a severity."@en ;
+                   rdfs:label "Minimum severity: high"@en ;
+                   :rank "3"^^xsd:positiveInteger ;
+                   :repository_key "high" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/min_severity_low
+:min_severity_low rdf:type owl:Class ;
+                  rdfs:subClassOf :minimum_severity ;
+                  rdfs:comment "Selects the policies of every severity. Equivalent to giving no minimum severity, and provided so the architect can say so explicitly."@en ;
+                  rdfs:label "Minimum severity: low"@en ;
+                  :rank "1"^^xsd:positiveInteger ;
+                  :repository_key "low" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/min_severity_medium
+:min_severity_medium rdf:type owl:Class ;
+                     rdfs:subClassOf :minimum_severity ;
+                     rdfs:comment "Selects the policies of medium, high or critical severity, and policies without a severity."@en ;
+                     rdfs:label "Minimum severity: medium"@en ;
+                     :rank "2"^^xsd:positiveInteger ;
+                     :repository_key "medium" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/minimum_severity
+:minimum_severity rdf:type owl:Class ;
+                  rdfs:subClassOf :compliance_requirement ;
+                  rdfs:comment "Limits a compliance requirement to the policies of at least a given severity, as their policies.kyverno.io/severity annotation declares. Optional: the architect adds one of the four subclasses to the requirement's types. Without one, every policy of the standard is selected."@en ;
+                  rdfs:label "Minimum Severity"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/nist_800_53
+:nist_800_53 rdf:type owl:Class ;
+             rdfs:subClassOf :standard_requirement ;
+             rdfs:comment "A requirement to comply with NIST SP 800-53 Rev 5."@en ;
+             rdfs:label "NIST SP 800-53"@en ;
+             :repository_key "nist-800-53" ;
+             :standard_domain "governance" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/nsa_cisa
+:nsa_cisa rdf:type owl:Class ;
+          rdfs:subClassOf :standard_requirement ;
+          rdfs:comment "A requirement to comply with the NSA/CISA Kubernetes Hardening Guide."@en ;
+          rdfs:label "NSA/CISA Kubernetes Hardening"@en ;
+          :repository_key "nsa-cisa" ;
+          :standard_domain "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/pci_dss
+:pci_dss rdf:type owl:Class ;
+         rdfs:subClassOf :standard_requirement ;
+         rdfs:comment "A requirement to comply with PCI DSS."@en ;
+         rdfs:label "PCI DSS"@en ;
+         :repository_key "pci-dss" ;
+         :standard_domain "data-protection" ,
+                          "governance" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/pss_baseline
+:pss_baseline rdf:type owl:Class ;
+              rdfs:subClassOf :standard_requirement ;
+              rdfs:comment "A requirement to comply with the Baseline profile of the Kubernetes Pod Security Standards, whose policies the repository keeps under pod-security/baseline/."@en ;
+              rdfs:label "Pod Security Standards - Baseline"@en ;
+              :repository_key "pss-baseline" ;
+              :standard_domain "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/pss_restricted
+:pss_restricted rdf:type owl:Class ;
+                rdfs:subClassOf :pss_baseline ;
+                rdfs:comment "A requirement to comply with the Restricted profile of the Kubernetes Pod Security Standards, whose policies the repository keeps under pod-security/restricted/. Restricted contains Baseline, as pod-security/restricted/kustomization.yaml includes ../baseline, so every Restricted requirement is also a Baseline requirement."@en ;
+                rdfs:label "Pod Security Standards - Restricted"@en ;
+                :repository_key "pss-restricted" ;
+                :standard_domain "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/rbac_best_practices
+:rbac_best_practices rdf:type owl:Class ;
+                     rdfs:subClassOf :standard_requirement ;
+                     rdfs:comment "A requirement to comply with the repository's RBAC best practices."@en ;
+                     rdfs:label "RBAC Best Practices"@en ;
+                     :repository_key "rbac-best-practices" ;
+                     :standard_domain "identity-rbac" ,
+                                      "kubernetes" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/rbi
+:rbi rdf:type owl:Class ;
+     rdfs:subClassOf :standard_requirement ;
+     rdfs:comment "A requirement to comply with the Reserve Bank of India Master Directions on IT governance and IT outsourcing (2023)."@en ;
+     rdfs:label "RBI Master Directions (IT Governance + IT Outsourcing)"@en ;
+     :repository_key "rbi" ;
+     :standard_domain "governance" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/soc2
+:soc2 rdf:type owl:Class ;
+      rdfs:subClassOf :standard_requirement ;
+      rdfs:comment "A requirement to comply with SOC 2 Type II."@en ;
+      rdfs:label "SOC 2 Type II"@en ;
+      :repository_key "soc2" ;
+      :standard_domain "governance" .
+
+
+###  https://nfr-shield-framework.github.io/ontology/compliance/standard_requirement
+:standard_requirement rdf:type owl:Class ;
+                      rdfs:subClassOf :compliance_requirement ;
+                      rdfs:comment "A requirement to comply with a standard: one subclass per standard key of the Nirmata repository, and one for the company's custom standard. The architect types each requirement with exactly one of the concrete subclasses; the standards are disjoint, except that Pod Security Standards Restricted is a kind of Baseline."@en ;
+                      rdfs:label "Standard Requirement"@en .
+
+
+#################################################################
+#    General axioms
+#################################################################
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :cis_benchmark
+                :custom_standard
+                :iso27001
+                :nist_800_53
+                :nsa_cisa
+                :pci_dss
+                :pss_baseline
+                :rbac_best_practices
+                :rbi
+                :soc2
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :cis_aks
+                :cis_eks
+                :cis_gke
+                :cis_kubernetes
+              )
+] .
+
+
+[ rdf:type owl:AllDisjointClasses ;
+  owl:members ( :min_severity_critical
+                :min_severity_high
+                :min_severity_low
+                :min_severity_medium
+              )
+] .
