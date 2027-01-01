@@ -46,7 +46,7 @@ dcterms:title rdf:type owl:AnnotationProperty .
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/kubernetes_kind
 :kubernetes_kind rdf:type owl:AnnotationProperty ;
-                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class."@en ;
+                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class. The objects themselves are bound to elements by the annotation nfr-shield-framework.github.io/element, whose value is the element's IRI (deployment units and services), or by name (namespaces). Only the classes whose individuals can have compliance requirements carry a kind. A policy that targets a namespaced kind that no class carries, such as Role, ServiceAccount, Ingress, ResourceQuota or Secret, is bound to no element: it is restricted to the namespaces whose requirements select it by standard and minimum severity. A policy that targets only cluster-scoped kinds, such as ClusterRole or ClusterRoleBinding, is not installed."@en ;
                  rdfs:label "Kubernetes kind"@en .
 
 
@@ -82,8 +82,11 @@ dcterms:title rdf:type owl:AnnotationProperty .
                           rdfs:range :compliance_requirement ;
                           owl:propertyChainAxiom ( cado:groupedBy
                                                    :hasComplianceRequirement
+                                                 ) ,
+                                                 ( cado:dependsOn
+                                                   :hasComplianceRequirement
                                                  ) ;
-                          rdfs:comment "Relates a deployment unit, or a grouping construct (namespace, service or network), to a compliance requirement it must meet. The requirements of a grouping construct are inherited by every deployment unit it groups, through the property chain groupedBy followed by hasComplianceRequirement."@en ;
+                          rdfs:comment "Relates a deployment unit, or a grouping construct (namespace, service or network), to a compliance requirement it must meet. The requirements of a grouping construct are inherited by every deployment unit it groups, through the property chain groupedBy followed by hasComplianceRequirement. A deployment unit also inherits the requirements of every deployment unit it depends on, through the property chain dependsOn followed by hasComplianceRequirement: a unit that calls one in the scope of a standard is in that scope too."@en ;
                           rdfs:label "has compliance requirement"@en .
 
 
@@ -161,7 +164,7 @@ cado:service :kubernetes_kind "Service" .
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/compliance_requirement
 :compliance_requirement rdf:type owl:Class ;
-                        rdfs:comment "The top-level category of the compliance module, parallel to container_orchestration_environment. An individual of this class is the architect's statement that a deployment unit or grouping construct must comply with one standard, optionally only for policies of at least a given severity. The architect types it with exactly one concrete standard class and at most one minimum severity class; keeping both on one individual lets a unit that inherits requirements from several groups keep each severity with its own standard. A policy applies to an element when: the element has, directly or through a group, a requirement of a standard; the policy lists that standard's repository key in its policies.kyverno.io/standards annotation; the policy's severity meets the requirement's minimum severity, a policy without a severity being always selected; and the policy targets a kubernetes_kind of the element's class. A policy that targets only kinds that no class carries needs no element: any requirement whose standard and minimum severity select it installs it for the whole cluster. Policies are identified by their path in the repository, because names repeat across folders."@en ;
+                        rdfs:comment "The top-level category of the compliance module, parallel to container_orchestration_environment. An individual of this class is the architect's statement that a deployment unit or grouping construct must comply with one standard, optionally only for policies of at least a given severity. The architect types it with exactly one concrete standard class and at most one minimum severity class; keeping both on one individual lets a unit that inherits requirements from several groups keep each severity with its own standard. A policy applies to an element when: the element has, directly, through a group or through a deployment unit it depends on, a requirement of a standard; the policy belongs to that standard, as the compliance/mappings.yaml of the Nirmata repository says, or as the company declares with the standard's repository key in the policy's policies.kyverno.io/standards annotation; the policy's severity meets the requirement's minimum severity, a policy without a severity being always selected; and the policy targets a kubernetes_kind of the element's class. A policy that targets a namespaced kind that no class carries is restricted to the namespaces whose requirements select it, and one that targets only cluster-scoped kinds is not installed: no policy is installed for the whole cluster. A Nirmata policy is identified by its key in compliance/mappings.yaml, because names repeat across folders."@en ;
                         rdfs:label "Compliance Requirement"@en .
 
 
