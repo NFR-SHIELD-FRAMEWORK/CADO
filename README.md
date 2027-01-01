@@ -21,20 +21,19 @@ module's classes carry.
 |---|---|
 | `ontology_files/tbox/entity.ttl` | CADO 2.0: the structure of a deployment (platforms, deployment units, namespaces, services, images, hosts, storage, secrets) |
 | `ontology_files/tbox/compliance.ttl` | Compliance 1.0: one class per standard and per minimum severity, and the property that attaches a requirement to an element. Schema only, no individuals |
-| `ontology_files/tbox/shapes.ttl` | SHACL shapes that check an architect's A-Box before the reasoner runs |
-| `ontology_files/abox/instances_microservice.ttl` | Example: a three-tier "shop" on Docker Compose and Kubernetes, with compliance requirements |
-| `ontology_files/abox/instances.ttl` | Example: WordPress and MySQL, without requirements |
-| `ontology_files/*/catalog-v001.xml` | Map the ontology IRIs to the local files, for Protégé and ROBOT |
-| `queries/`, `scripts/`, `tests/`, `docker-compose.yml` | Debugging tools for the ontology (see [Debugging tools](#debugging-tools)) |
+| `ontology_files/tbox/results.ttl` | Results 1.0: the vocabulary for the check results that Kyverno reports. Schema only, no individuals |
+| `ontology_files/tbox/shapes.ttl` | SHACL shapes that check an architect's A-Box before the reasoner runs, and the results the Engine writes |
+| `ontology_files/tbox/catalog-v001.xml` | Maps the ontology IRIs to the local files, for Protégé and ROBOT |
 
-The NFR-SHIELD Engine and its CI use only the files in `ontology_files/tbox/`. The user loads
-them into the knowledge base (RDF4J) with `nfr-shield tbox store`.
+In Protégé, open `compliance.ttl`: it imports the other two ontologies. The NFR-SHIELD Engine
+loads the files into the knowledge base (RDF4J) with `nfr-shield tbox store`, and its tests
+check them. Architectures (A-Boxes) live with the applications they describe.
 
 ## Declaring requirements
 
 A requirement is an individual typed with exactly one standard class and, optionally, one
 minimum severity class. It is attached to a deployment unit, or to the namespace or service
-that groups units, with `cmp:hasComplianceRequirement`. From the shop example:
+that groups units, with `cmp:hasComplianceRequirement`. For example:
 
 ```turtle
 cado:Shop_Namespace cmp:hasComplianceRequirement [ rdf:type cmp:nsa_cisa , cmp:min_severity_high ] .
@@ -103,8 +102,8 @@ A policy applies to an element when:
 
 | CADO class | `cmp:kubernetes_kind` | Bound to its objects by |
 |---|---|---|
-| `cado:deployment_unit` | Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet, Job, CronJob | the label `nfr-shield-framework.github.io/element`, whose value is the local name of the element's IRI |
-| `cado:service` | Service | the same label |
+| `cado:deployment_unit` | Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet, Job, CronJob | the annotation `nfr-shield-framework.github.io/element`, whose value is the element's IRI |
+| `cado:service` | Service | the same annotation |
 | `cado:namespace` | Namespace | its name, `cado:namespace_name` |
 
 A policy that targets only kinds that no class carries, such as Role, ServiceAccount, Ingress,
@@ -125,9 +124,9 @@ rejects any write that breaks them.
 | Requirement attached | no requirement is left without a holder |
 | Element label | the local name of every deployment unit and service is a valid Kubernetes label value |
 | Namespace name | a namespace with requirements has one valid `cado:namespace_name` |
+| Check result | a result has one valid outcome, and names its policy and resource |
 
-Every shape is tested in RDF4J as well as in pySHACL, because RDF4J ignores SHACL features it
-does not support without telling the client. In RDF4J 5.2.2:
+RDF4J ignores SHACL features it does not support without telling the client. In RDF4J 5.2.2:
 
 - paths with `rdfs:subClassOf*` and `sh:xone` are not supported;
 - an `sh:in` on `rdf:type` is also checked against every superclass of each type, so a
@@ -135,31 +134,6 @@ does not support without telling the client. In RDF4J 5.2.2:
   *Requirement classes*;
 - a result reports the property shape that produced it, so `sh:message` goes on the property
   shape, not on the node shape that contains it.
-
-## Debugging tools
-
-These help develop and check the ontology. The Engine does not use them.
-
-```
-pip install -r tests/requirements.txt
-
-# pySHACL and owlrl: no T-Box individuals, the 14 invalid A-Boxes rejected by the shapes,
-# the 4 contradictions found by the reasoner, inheritance, and the 9 rows of the shop's
-# compliance matrix
-python tests/check_compliance.py
-
-# The same A-Box cases in RDF4J's SHACL engine, compared with pySHACL
-docker compose up -d rdf4j
-RDF4J_URL=http://localhost:8080/rdf4j-server python tests/check_rdf4j.py
-
-# Load the T-Box and the shapes into the repository "cado" (settings in scripts/load-tbox.conf)
-docker compose run --rm tbox-loader
-```
-
-- `tests/cases.py` holds the A-Box cases shared by the two checks.
-- `tests/check_rdf4j.py` creates a throwaway in-memory repository and deletes it at the end.
-- `queries/compliance-matrix.rq` is the compliance matrix query: one row per element and
-  standard, with the minimum severity. The Engine keeps its own copy.
 
 ## License
 
