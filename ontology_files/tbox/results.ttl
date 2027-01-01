@@ -1,0 +1,147 @@
+@prefix : <https://nfr-shield-framework.github.io/ontology/results/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@base <https://nfr-shield-framework.github.io/ontology/results/> .
+
+<https://nfr-shield-framework.github.io/ontology/results/> rdf:type owl:Ontology ;
+    owl:versionIRI <https://nfr-shield-framework.github.io/ontology/results/version/1.0/> ;
+    dcterms:license "https://opensource.org/licenses/MIT" ;
+    dcterms:publisher "NFR-SHIELD-FRAMEWORK" ;
+    dcterms:title "Results: Kyverno check results for CADO" ;
+    rdfs:comment "The vocabulary of the results that Kyverno reports for the policies the Engine generates. The module is schema only: the Engine writes the results themselves, as individuals, in a named graph of their own. Whether an element complies with a standard is not stored: a query computes it from the compliance requirements and the results, which meet on the element and on the standard's repository key."@en ;
+    owl:versionInfo "1.0" .
+
+#################################################################
+#    Annotation properties
+#################################################################
+
+###  http://purl.org/dc/terms/license
+dcterms:license rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/publisher
+dcterms:publisher rdf:type owl:AnnotationProperty .
+
+
+###  http://purl.org/dc/terms/title
+dcterms:title rdf:type owl:AnnotationProperty .
+
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  https://nfr-shield-framework.github.io/ontology/results/concernsElement
+:concernsElement rdf:type owl:ObjectProperty ,
+                          owl:FunctionalProperty ;
+                 rdfs:domain :check_result ;
+                 rdfs:comment "The element of the architecture that the checked resource belongs to. Absent when the resource could not be linked to one. It has no range, because the element comes from an annotation in the cluster and may not exist in the architecture."@en ;
+                 rdfs:label "concerns element"@en .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  https://nfr-shield-framework.github.io/ontology/results/checkedAt
+:checkedAt rdf:type owl:DatatypeProperty ,
+                    owl:FunctionalProperty ;
+           rdfs:domain :check_result ;
+           rdfs:range xsd:dateTime ;
+           rdfs:comment "When Kyverno made the check, as the report gives it."@en ;
+           rdfs:label "checked at"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/message
+:message rdf:type owl:DatatypeProperty ,
+                  owl:FunctionalProperty ;
+         rdfs:domain :check_result ;
+         rdfs:range xsd:string ;
+         rdfs:comment "Kyverno's explanation of the outcome."@en ;
+         rdfs:label "message"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/outcome
+:outcome rdf:type owl:DatatypeProperty ,
+                  owl:FunctionalProperty ;
+         rdfs:domain :check_result ;
+         rdfs:range [ rdf:type rdfs:Datatype ;
+                       owl:oneOf ( "pass" "fail" "warn" "error" "skip" )
+                     ] ;
+         rdfs:comment "The outcome as Kyverno reports it: pass, fail, warn, error or skip. Only pass and fail say whether the resource met the rule; error means the check could not be made, and skip that the rule did not apply to the resource."@en ;
+         rdfs:label "outcome"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/policy
+:policy rdf:type owl:DatatypeProperty ,
+                 owl:FunctionalProperty ;
+        rdfs:domain :check_result ;
+        rdfs:range xsd:string ;
+        rdfs:comment "The metadata.name of the policy that made the check."@en ;
+        rdfs:label "policy"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/resourceKind
+:resourceKind rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :check_result ;
+              rdfs:range xsd:string ;
+              rdfs:comment "The Kubernetes kind of the checked resource, such as Deployment."@en ;
+              rdfs:label "resource kind"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/resourceName
+:resourceName rdf:type owl:DatatypeProperty ,
+                       owl:FunctionalProperty ;
+              rdfs:domain :check_result ;
+              rdfs:range xsd:string ;
+              rdfs:comment "The metadata.name of the checked resource."@en ;
+              rdfs:label "resource name"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/resourceNamespace
+:resourceNamespace rdf:type owl:DatatypeProperty ,
+                            owl:FunctionalProperty ;
+                   rdfs:domain :check_result ;
+                   rdfs:range xsd:string ;
+                   rdfs:comment "The Kubernetes namespace of the checked resource. Absent for cluster-scoped resources."@en ;
+                   rdfs:label "resource namespace"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/rule
+:rule rdf:type owl:DatatypeProperty ,
+               owl:FunctionalProperty ;
+      rdfs:domain :check_result ;
+      rdfs:range xsd:string ;
+      rdfs:comment "The rule of the policy that made the check."@en ;
+      rdfs:label "rule"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/severity
+:severity rdf:type owl:DatatypeProperty ,
+                   owl:FunctionalProperty ;
+          rdfs:domain :check_result ;
+          rdfs:range xsd:string ;
+          rdfs:comment "The severity of the policy: the repository key of a minimum severity class of the compliance module, such as high. Absent when the policy has none."@en ;
+          rdfs:label "severity"@en .
+
+
+###  https://nfr-shield-framework.github.io/ontology/results/standard
+:standard rdf:type owl:DatatypeProperty ;
+          rdfs:domain :check_result ;
+          rdfs:range xsd:string ;
+          rdfs:comment "A standard the policy belongs to, as its repository key in the compliance module, such as pci-dss. One value per standard; none for a policy that belongs to no standard, such as the identity policies."@en ;
+          rdfs:label "standard"@en .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  https://nfr-shield-framework.github.io/ontology/results/check_result
+:check_result rdf:type owl:Class ;
+              rdfs:comment "One result of a Kyverno policy report: the outcome of one rule of one policy on one Kubernetes resource."@en ;
+              rdfs:label "Check Result"@en .

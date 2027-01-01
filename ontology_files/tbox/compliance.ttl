@@ -10,7 +10,8 @@
 
 <https://nfr-shield-framework.github.io/ontology/compliance/> rdf:type owl:Ontology ;
     owl:versionIRI <https://nfr-shield-framework.github.io/ontology/compliance/version/1.0/> ;
-    owl:imports cado: ;
+    owl:imports cado: ,
+                <https://nfr-shield-framework.github.io/ontology/results/> ;
     dcterms:issued "2026-12-02" ;
     dcterms:license "https://opensource.org/licenses/MIT" ;
     dcterms:publisher "NFR-SHIELD-FRAMEWORK" ;
@@ -45,7 +46,7 @@ dcterms:title rdf:type owl:AnnotationProperty .
 
 ###  https://nfr-shield-framework.github.io/ontology/compliance/kubernetes_kind
 :kubernetes_kind rdf:type owl:AnnotationProperty ;
-                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class. The objects themselves are bound to elements by the label nfr-shield-framework.github.io/element, whose value is the local name of the element's IRI (deployment units and services), or by name (namespaces). Only the classes whose individuals can have compliance requirements carry a kind. A policy that targets only kinds that no class carries, such as Role, ServiceAccount, Ingress, ResourceQuota or Secret, is bound to no element: it is installed unrestricted, for the whole cluster, when the standard and minimum severity of any requirement select it."@en ;
+                 rdfs:comment "A Kubernetes resource kind that corresponds to this CADO class. A policy that checks resources of this kind applies to the individuals of the class."@en ;
                  rdfs:label "Kubernetes kind"@en .
 
 

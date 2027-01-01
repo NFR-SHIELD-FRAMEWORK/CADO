@@ -4,6 +4,8 @@
 @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix cado:   <http://www.semanticweb.org/container-ontologies/2024/> .
 @prefix cmp:    <https://nfr-shield-framework.github.io/ontology/compliance/> .
+@prefix res:    <https://nfr-shield-framework.github.io/ontology/results/> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
 @prefix shapes: <https://nfr-shield-framework.github.io/ontology/compliance/shapes/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
@@ -75,11 +77,9 @@ shapes:RequirementAttached
         sh:message "A compliance requirement must belong to a deployment unit or a namespace, service or network, through cmp:hasComplianceRequirement."@en ;
     ] .
 
-# Every deployment unit and service can be bound to its Kubernetes objects by a label.
 shapes:ElementLabel
     a sh:NodeShape ;
     rdfs:label "Element label"@en ;
-    rdfs:comment "The teams bind their Kubernetes objects to the architecture with the label nfr-shield-framework.github.io/element, whose value is the local name of the element's IRI. That name must therefore be a valid label value: at most 63 characters, starting and ending with a letter or digit, with only letters, digits, '-', '_' and '.' in between. Every deployment unit and service is checked, not only those with requirements of their own, because a unit inherits the requirements of its groups."@en ;
     sh:targetClass cado:deployment_unit , cado:service ;
     sh:pattern "[/#][A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$" ;
     sh:message "The local name of a deployment unit or service is its value for the label nfr-shield-framework.github.io/element, so it must be at most 63 letters, digits, '-', '_' or '.', starting and ending with a letter or digit."@en .
@@ -100,3 +100,40 @@ shapes:NamespaceName
         ] ]
     ) ;
     sh:message "A namespace with compliance requirements needs one namespace_name, a valid Kubernetes namespace name such as shop."@en .
+
+# A check result has one valid outcome and names its policy and resource.
+shapes:CheckResult
+    a sh:NodeShape ;
+    rdfs:label "Check result"@en ;
+    rdfs:comment "Every check result the Engine writes must have exactly one outcome that Kyverno defines, and name the policy and the resource. The element is not required to exist in the architecture: a wrong annotation in the cluster would otherwise reject all the results of the run."@en ;
+    sh:targetClass res:check_result ;
+    sh:property [
+        sh:path res:outcome ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "pass" "fail" "warn" "error" "skip" ) ;
+        sh:message "A check result needs exactly one outcome: pass, fail, warn, error or skip."@en ;
+    ] , [
+        sh:path res:policy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A check result needs exactly one policy name."@en ;
+    ] , [
+        sh:path res:resourceKind ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A check result needs exactly one resource kind."@en ;
+    ] , [
+        sh:path res:resourceName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A check result needs exactly one resource name."@en ;
+    ] , [
+        sh:path res:concernsElement ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A check result concerns at most one element, given as an IRI."@en ;
+    ] .
